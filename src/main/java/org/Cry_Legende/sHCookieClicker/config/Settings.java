@@ -42,6 +42,7 @@ public final class Settings {
     public final boolean gainHolograms;
     public final Appearance appearance;
     public final MovingCookie movingCookie;
+    public final EventSettings events;
     public final String thousandsSeparator;
     public final SoundSet sounds;
 
@@ -88,8 +89,9 @@ public final class Settings {
         gainHolograms = file.getBoolean("hologrammes.gains", true);
         appearance = Appearance.parse(file.getConfigurationSection("apparence"), warn);
         movingCookie = MovingCookie.parse(file.getConfigurationSection("cookie-mobile"));
+        events = EventSettings.parse(file.getConfigurationSection("evenements"));
         thousandsSeparator = file.getString("affichage.separateur-milliers", " ");
-        sounds = SoundSet.parse(file.getConfigurationSection("sons"), warn);
+        sounds = SoundSet.parse(file.getConfigurationSection("sons"), jar.getConfigurationSection("sons"), warn);
 
         upgrades = upgrades(section(file, jar, "boutique.ameliorations"), "boutique.ameliorations", warn);
         premium = upgrades(section(file, jar, "boutique.vipelite"), "boutique.vipelite", warn);

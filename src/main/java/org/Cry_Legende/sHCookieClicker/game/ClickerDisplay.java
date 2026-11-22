@@ -4,6 +4,7 @@ import com.github.retrooper.packetevents.event.PacketListenerCommon;
 import org.Cry_Legende.sHCookieClicker.SHCookieClicker;
 import org.Cry_Legende.sHCookieClicker.config.Appearance;
 import org.Cry_Legende.sHCookieClicker.config.Designs;
+import org.Cry_Legende.sHCookieClicker.config.EventSettings;
 import org.Cry_Legende.sHCookieClicker.config.MovingCookie;
 import org.Cry_Legende.sHCookieClicker.data.Profile;
 import org.Cry_Legende.sHCookieClicker.data.ShopKind;
@@ -39,9 +40,16 @@ import java.util.logging.Level;
  * Le client lisse le mouvement entre deux envois : au repos, un paquet de quelques dizaines d'octets tous les
  * 5 ticks et par joueur.
  * <p>
+ * Pas de copie figée chez le client : toutes les vues changent sur le fil principal, une vue n'est jamais oubliée
+ * sans que ses entités soient retirées chez le joueur (même après une réapparition ou un changement de monde, où le
+ * client les a peut-être déjà oubliées : retirer une entité inconnue ne lui coûte rien), et l'objet et la zone de clic
+ * d'un clicker gardent le même numéro d'entité pour un joueur jusqu'à son départ. Un objet renvoyé remplace donc
+ * toujours celui que le client aurait encore.
+ * <p>
  * Cookie mobile (/shcookieclicker moving, pour les tournois) : la zone de clic rétrécit et l'objet de chaque joueur
  * change de place tous les quelques clics qui comptent. À chaque changement, la zone de clic est remplacée par une
- * neuve : un clic envoyé avant que le joueur ait vu la nouvelle place vise l'ancienne et ne compte pas.
+ * neuve : un clic envoyé avant que le joueur ait vu la nouvelle place vise l'ancienne et ne compte pas. Les joueurs
+ * près du clicker ne se voient plus entre eux (Crowd).
  */
 public final class ClickerDisplay {
     private static final int SWEEP_TICKS = 10;
@@ -55,10 +63,24 @@ public final class ClickerDisplay {
     private static final long RIGHT_CLICK_GAP_MILLIS = 250;
     /** Clics en attente par joueur : un client qui en envoie bien plus que le jeu n'en permet est ignoré. */
     private static final int MAX_QUEUED_CLICKS = 40;
+    /** Cookie géant : durée de la croissance et du retour à la taille normale, en ticks. */
+    private static final int GROW_TICKS = 6;
+    // Cookie bonus : un tour par seconde, une pose tous les 4 ticks, clignote la dernière seconde
+    private static final int BONUS_TURN_TICKS = 20;
+    private static final int BONUS_STEP_TICKS = 4;
+    private static final int BONUS_BLINK_TICKS = 20;
+    private static final float BONUS_HIT_SIZE = 0.7f;
+    private static final int BONUS_GLOW = 0xFFAA00;
+    /** Le cookie bonus apparaît à portée de clic du joueur (yeux → centre), quand une place le permet. */
+    private static final double BONUS_REACH = 3.3;
 
     private final SHCookieClicker plugin;
     private final Map<UUID, View> views = new ConcurrentHashMap<>();
+    /** Numéros d'entité de l'objet et de la zone de clic, par joueur et par clicker, gardés jusqu'au départ. */
+    private final Map<UUID, Map<Clickers.Spot, int[]>> stableIds = new ConcurrentHashMap<>();
     private final Queue<Click> clicks = new ConcurrentLinkedQueue<>();
+    private final Map<Clickers.Spot, List<Places.Offset>> bonusPlaces = new ConcurrentHashMap<>();
+    private final Crowd crowd;
     /** Cookie mobile en cours, ou null. */
     private volatile Moving moving;
     private PacketListenerCommon input;
@@ -70,6 +92,8 @@ public final class ClickerDisplay {
         final Map<Clickers.Spot, Shown> shown = new ConcurrentHashMap<>();
         final AtomicInteger queued = new AtomicInteger();
         volatile long rightAt;
+        /** Cookie bonus montré, ou null. */
+        volatile Bonus bonus;
 
         View(Player player) {
             this.player = player;
@@ -95,6 +119,8 @@ public final class ClickerDisplay {
         Places.Offset offset = Places.Offset.ZERO;
         int hits;
         boolean jumpRequested;
+        /** Taille multipliée (cookie géant). */
+        double grow = 1;
         /** Tick du prochain envoi de pose. */
         int nextFrame;
         /** 1 entre le sommet du bond et le retour au repos. */
@@ -116,30 +142,53 @@ public final class ClickerDisplay {
         }
 
         /** Le même objet à la même place, sous un autre aspect (changement de design). */
-        Shown restyled(int newEntityId, Look newLook, int now) {
-            Shown copy = new Shown(newEntityId, hitboxId, newLook);
+        Shown restyled(Look newLook, int now) {
+            Shown copy = new Shown(entityId, hitboxId, newLook);
             copy.oldHitboxId = oldHitboxId;
             copy.offset = offset;
             copy.hits = hits;
+            copy.grow = grow;
             return copy.starting(now);
         }
     }
 
-    private record Click(View view, Clickers.Spot spot, int hitboxId, boolean left) {
+    /** Le cookie bonus d'un joueur : un petit cookie doré près d'un clicker, à toucher avant {@code until}. */
+    private static final class Bonus {
+        final Clickers.Spot spot;
+        final int entityId;
+        final int hitboxId;
+        final Places.Offset offset;
+        final int until;
+        final float size;
+        int nextFrame;
+
+        Bonus(Clickers.Spot spot, int entityId, int hitboxId, Places.Offset offset, int until, float size) {
+            this.spot = spot;
+            this.entityId = entityId;
+            this.hitboxId = hitboxId;
+            this.offset = offset;
+            this.until = until;
+            this.size = size;
+        }
+    }
+
+    private record Click(View view, Clickers.Spot spot, int hitboxId, boolean left, boolean bonus) {
     }
 
     public ClickerDisplay(SHCookieClicker plugin) {
         this.plugin = plugin;
+        this.crowd = new Crowd(plugin);
     }
 
     public void start() {
         if (task == null) {
             input = ClickerInput.register(this);
+            crowd.start();
             task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
         }
     }
 
-    /** Arrêt du plugin : les objets disparaissent chez les joueurs. */
+    /** Arrêt du plugin : les objets disparaissent chez les joueurs, les joueurs masqués se revoient. */
     public void stop() {
         if (task != null) {
             task.cancel();
@@ -149,8 +198,10 @@ public final class ClickerDisplay {
             ClickerInput.unregister(input);
             input = null;
         }
+        crowd.stop();
         clearAll();
         clicks.clear();
+        stableIds.clear();
     }
 
     /** Rechargement de la configuration ou des clickers : tout est remonté avec les nouveaux réglages. */
@@ -159,6 +210,7 @@ public final class ClickerDisplay {
         if (current != null) {
             moving = new Moving(current.until(), places());
         }
+        bonusPlaces.clear();
         clearAll();
         int now = Bukkit.getCurrentTick();
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -171,6 +223,7 @@ public final class ClickerDisplay {
     /** Cookie mobile pendant {@code seconds} secondes, ou jusqu'à {@link #stopMoving()}. */
     public void startMoving(long seconds) {
         moving = new Moving(System.currentTimeMillis() + seconds * 1000L, places());
+        plugin.events().suspend();
         reload();
     }
 
@@ -180,8 +233,14 @@ public final class ClickerDisplay {
             return false;
         }
         moving = null;
+        crowd.release();
         reload();
         return true;
+    }
+
+    /** Vrai pendant le cookie mobile (tournoi) : les évènements attendent. */
+    public boolean isMoving() {
+        return moving != null;
     }
 
     /** Places possibles autour de chaque clicker, d'après les blocs du monde. */
@@ -206,20 +265,55 @@ public final class ClickerDisplay {
 
     private void clearAll() {
         for (View view : views.values()) {
-            for (Shown shown : view.shown.values()) {
-                destroy(view.player, shown);
-            }
+            destroyAll(view);
         }
         views.clear();
     }
 
-    private static void destroy(Player player, Shown shown) {
-        ClickerPackets.destroy(player, shown.entityId, shown.hitboxId);
+    /** Retire chez le joueur tout ce que la vue lui a montré. */
+    private static void destroyAll(View view) {
+        for (Shown shown : view.shown.values()) {
+            destroy(view.player, shown);
+        }
+        view.shown.clear();
+        Bonus bonus = view.bonus;
+        view.bonus = null;
+        if (bonus != null) {
+            ClickerPackets.destroy(view.player, bonus.entityId, bonus.hitboxId);
+        }
     }
 
-    /** Le joueur change de monde, meurt ou part : son client a déjà oublié les entités. */
+    private static void destroy(Player player, Shown shown) {
+        if (shown.oldHitboxId != Integer.MIN_VALUE) {
+            ClickerPackets.destroy(player, shown.entityId, shown.hitboxId, shown.oldHitboxId);
+        } else {
+            ClickerPackets.destroy(player, shown.entityId, shown.hitboxId);
+        }
+    }
+
+    /**
+     * Le joueur change de monde ou réapparaît. Le client a peut-être gardé les entités (réapparition dans le même
+     * monde) : elles sont retirées, puis remontées au prochain passage. Sur le fil principal, comme le passage.
+     */
     public void forget(Player player) {
-        views.remove(player.getUniqueId());
+        plugin.sync(() -> drop(player.getUniqueId()));
+    }
+
+    /** Départ du joueur : ses vues, ses numéros d'entité et son masquage disparaissent. */
+    public void quit(Player player) {
+        crowd.quit(player);
+        UUID uuid = player.getUniqueId();
+        plugin.sync(() -> {
+            drop(uuid);
+            stableIds.remove(uuid);
+        });
+    }
+
+    private void drop(UUID uuid) {
+        View view = views.remove(uuid);
+        if (view != null) {
+            destroyAll(view);
+        }
     }
 
     /** Le joueur vient de changer de design : l'objet est remplacé sans attendre le prochain passage. */
@@ -247,13 +341,119 @@ public final class ClickerDisplay {
         }
     }
 
+    // ---- cookie géant et cookie bonus (fil principal)
+
+    /** Cookie géant : l'objet du joueur grandit (ou revient à 1) autour de son centre. */
+    public void grow(Player player, Clickers.Spot spot, double factor) {
+        View view = views.get(player.getUniqueId());
+        Shown shown = view == null ? null : view.shown.get(spot);
+        if (shown == null) {
+            return;
+        }
+        shown.grow = factor;
+        int now = Bukkit.getCurrentTick();
+        Appearance look = plugin.settings().appearance;
+        ClickerPackets.move(player, shown.entityId,
+                Pose.at(look, shown.look.isBlock(), now + GROW_TICKS, 0, factor).shifted(shown.offset), GROW_TICKS);
+        shown.phase = 0;
+        shown.nextFrame = now + GROW_TICKS;
+    }
+
+    /**
+     * Fait apparaître le cookie bonus du joueur près de ce clicker, à portée de clic si possible. Faux si le joueur
+     * ne voit pas ce clicker, a déjà un cookie bonus ou s'il n'y a aucune place libre.
+     */
+    public boolean showBonus(Player player, Clickers.Spot spot, EventSettings.Bonus settings) {
+        View view = views.get(player.getUniqueId());
+        if (view == null || view.bonus != null || !view.shown.containsKey(spot)) {
+            return false;
+        }
+        List<Places.Offset> places = bonusPlaces.computeIfAbsent(spot, key -> computeBonusPlaces(key, settings));
+        if (places.isEmpty()) {
+            return false;
+        }
+        Appearance look = plugin.settings().appearance;
+        double cx = spot.x() + 0.5;
+        double cy = spot.y() + 0.5 + look.height();
+        double cz = spot.z() + 0.5;
+        Location eye = player.getEyeLocation();
+        List<Places.Offset> reachable = new ArrayList<>();
+        Places.Offset nearest = places.getFirst();
+        double nearestDistance = Double.MAX_VALUE;
+        for (Places.Offset offset : places) {
+            double dx = cx + offset.x() - eye.getX();
+            double dy = cy + offset.y() - eye.getY();
+            double dz = cz + offset.z() - eye.getZ();
+            double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (distance <= BONUS_REACH) {
+                reachable.add(offset);
+            }
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = offset;
+            }
+        }
+        Places.Offset offset = reachable.isEmpty() ? nearest : reachable.get(ThreadLocalRandom.current().nextInt(reachable.size()));
+        int now = Bukkit.getCurrentTick();
+        Bonus bonus = new Bonus(spot, ClickerPackets.newEntityId(), ClickerPackets.newEntityId(), offset, now + settings.lifeTicks(), settings.size());
+        double x = cx + offset.x();
+        double y = cy + offset.y();
+        double z = cz + offset.z();
+        ClickerPackets.spawn(player, bonus.entityId, x, y, z, Look.ofHead("defaut:" + look.texture(), Heads.texture(look.texture())),
+                Pose.spin(now, BONUS_TURN_TICKS, bonus.size, 0), BONUS_GLOW);
+        ClickerPackets.spawnHitbox(player, bonus.hitboxId, x, y - BONUS_HIT_SIZE / 2.0, z, BONUS_HIT_SIZE, BONUS_HIT_SIZE);
+        bonus.nextFrame = now + 1;
+        view.bonus = bonus;
+        return true;
+    }
+
+    /** Places du cookie bonus : autour du clicker, hors de sa zone de clic, sans toucher de bloc plein. */
+    private List<Places.Offset> computeBonusPlaces(Clickers.Spot spot, EventSettings.Bonus settings) {
+        World world = Bukkit.getWorld(spot.world());
+        if (world == null) {
+            return List.of();
+        }
+        Appearance look = plugin.settings().appearance;
+        MovingCookie grid = new MovingCookie(1, BONUS_HIT_SIZE, settings.maxDistance(), 0.5, 1.0, 0, 1, 0);
+        List<Places.Offset> around = Places.around(grid, spot.x() + 0.5, spot.y() + 0.5 + look.height(), spot.z() + 0.5,
+                (x, y, z) -> !world.getBlockAt(x, y, z).isPassable());
+        double clearX = look.hitWidth() / 2.0 + BONUS_HIT_SIZE / 2.0;
+        double clearY = look.hitHeight() / 2.0 + BONUS_HIT_SIZE / 2.0;
+        List<Places.Offset> places = new ArrayList<>();
+        for (Places.Offset offset : around) {
+            double flat = Math.hypot(offset.x(), offset.z());
+            boolean outsideClickZone = Math.abs(offset.x()) >= clearX || Math.abs(offset.z()) >= clearX || Math.abs(offset.y()) >= clearY;
+            if (outsideClickZone && flat >= settings.minDistance() && flat <= settings.maxDistance()) {
+                places.add(offset);
+            }
+        }
+        if (places.isEmpty()) {
+            plugin.getLogger().warning("Cookie bonus : aucune place libre autour du clicker " + spot.number() + ".");
+        }
+        return List.copyOf(places);
+    }
+
+    /** Retire le cookie bonus du joueur (suspension des évènements). */
+    public void removeBonus(Player player) {
+        View view = views.get(player.getUniqueId());
+        Bonus bonus = view == null ? null : view.bonus;
+        if (bonus != null) {
+            view.bonus = null;
+            ClickerPackets.destroy(player, bonus.entityId, bonus.hitboxId);
+        }
+    }
+
     // ---- clics (fil réseau)
 
-    /** Vrai si cette entité est la zone de clic (actuelle ou tout juste remplacée) d'un clicker de ce joueur. */
+    /** Vrai si cette entité est la zone de clic (actuelle ou tout juste remplacée) d'un clicker de ce joueur, ou son cookie bonus. */
     boolean owns(UUID uuid, int entityId) {
         View view = views.get(uuid);
         if (view == null) {
             return false;
+        }
+        Bonus bonus = view.bonus;
+        if (bonus != null && bonus.hitboxId == entityId) {
+            return true;
         }
         for (Shown shown : view.shown.values()) {
             if (shown.hitboxId == entityId || shown.oldHitboxId == entityId) {
@@ -272,10 +472,15 @@ public final class ClickerDisplay {
         return null;
     }
 
-    /** Un clic sur la zone de clic : joué au prochain tick, sur le fil principal. */
+    /** Un clic sur la zone de clic ou le cookie bonus : joué au prochain tick, sur le fil principal. */
     void click(UUID uuid, int hitboxId, boolean left) {
         View view = views.get(uuid);
-        Clickers.Spot spot = view == null ? null : spotOf(view, hitboxId);
+        if (view == null) {
+            return;
+        }
+        Bonus bonus = view.bonus;
+        boolean onBonus = bonus != null && bonus.hitboxId == hitboxId;
+        Clickers.Spot spot = onBonus ? bonus.spot : spotOf(view, hitboxId);
         if (spot == null) {
             return;
         }
@@ -290,7 +495,7 @@ public final class ClickerDisplay {
             view.queued.decrementAndGet();
             return;
         }
-        clicks.add(new Click(view, spot, hitboxId, left));
+        clicks.add(new Click(view, spot, hitboxId, left, onBonus));
     }
 
     private void playClicks() {
@@ -300,12 +505,16 @@ public final class ClickerDisplay {
             if (!player.isOnline() || views.get(player.getUniqueId()) != click.view) {
                 continue;
             }
-            Shown shown = click.view.shown.get(click.spot);
-            if (shown == null || shown.hitboxId != click.hitboxId) {
-                // Zone remplacée depuis : le clic visait l'ancienne place du cookie mobile
-                continue;
-            }
             try {
+                if (click.bonus) {
+                    catchBonus(click.view, click.hitboxId);
+                    continue;
+                }
+                Shown shown = click.view.shown.get(click.spot);
+                if (shown == null || shown.hitboxId != click.hitboxId) {
+                    // Zone remplacée depuis : le clic visait l'ancienne place du cookie mobile
+                    continue;
+                }
                 if (click.left) {
                     plugin.clicks().leftClick(player, click.spot);
                 } else {
@@ -317,39 +526,66 @@ public final class ClickerDisplay {
         }
     }
 
+    private void catchBonus(View view, int hitboxId) {
+        Bonus bonus = view.bonus;
+        if (bonus == null || bonus.hitboxId != hitboxId) {
+            return;
+        }
+        view.bonus = null;
+        ClickerPackets.destroy(view.player, bonus.entityId, bonus.hitboxId);
+        Appearance look = plugin.settings().appearance;
+        World world = Bukkit.getWorld(bonus.spot.world());
+        if (world == null) {
+            return;
+        }
+        Location at = new Location(world, bonus.spot.x() + 0.5 + bonus.offset.x(),
+                bonus.spot.y() + 0.5 + look.height() + bonus.offset.y(), bonus.spot.z() + 0.5 + bonus.offset.z());
+        plugin.events().caught(view.player, at);
+    }
+
     // ---- minuteur
 
     private void tick() {
         Moving current = moving;
         if (current != null && System.currentTimeMillis() >= current.until()) {
             stopMoving();
+            current = null;
         }
         Appearance look = plugin.settings().appearance;
         int now = Bukkit.getCurrentTick();
         playClicks();
         if (now % SWEEP_TICKS == 0) {
+            views.values().removeIf(view -> !view.player.isOnline());
             for (Player player : Bukkit.getOnlinePlayers()) {
                 update(player, now);
+            }
+            if (current != null) {
+                crowd.update(plugin.clickers().all(), plugin.settings().movingCookie.hideRadius());
             }
         }
         for (View view : views.values()) {
             for (Map.Entry<Clickers.Spot, Shown> entry : view.shown.entrySet()) {
                 animate(view.player, entry.getKey(), entry.getValue(), look, now);
             }
+            Bonus bonus = view.bonus;
+            if (bonus != null) {
+                animateBonus(view, bonus, now);
+            }
         }
     }
 
     /** Montre, remplace ou retire les objets d'un joueur selon sa position et son design. */
     private void update(Player player, int now) {
+        if (!player.isOnline()) {
+            return;
+        }
         Appearance look = plugin.settings().appearance;
         Session session = plugin.sessions().get(player);
         Clickers clickers = plugin.clickers();
         View view = views.get(player.getUniqueId());
         if (session == null || !session.isLoaded() || !clickers.hasClickers(player.getWorld())) {
             if (view != null) {
-                for (Shown shown : view.shown.values()) {
-                    destroy(player, shown);
-                }
+                destroyAll(view);
                 views.remove(player.getUniqueId());
             }
             return;
@@ -384,30 +620,43 @@ public final class ClickerDisplay {
                 if (distance > (double) (radius + HIDE_MARGIN) * (radius + HIDE_MARGIN)) {
                     destroy(player, shown);
                     view.shown.remove(spot);
+                    Bonus bonus = view.bonus;
+                    if (bonus != null && bonus.spot.equals(spot)) {
+                        view.bonus = null;
+                        ClickerPackets.destroy(player, bonus.entityId, bonus.hitboxId);
+                    }
                 } else if (!shown.look.key().equals(wanted.key())) {
-                    // Même zone de clic, un autre objet
+                    // Même zone de clic, un autre objet sous le même numéro
+                    Shown restyled = shown.restyled(wanted, now);
                     ClickerPackets.destroy(player, shown.entityId);
-                    view.shown.put(spot, shown.restyled(spawnObject(player, spot, wanted, look, shown.offset, now), wanted, now));
+                    spawnObject(player, spot, shown.entityId, wanted, look, restyled, now);
+                    view.shown.put(spot, restyled);
                 }
             } else if (distance <= (double) radius * radius) {
                 Moving current = moving;
                 Places.Offset offset = current == null ? Places.Offset.ZERO
                         : Places.next(current.at(spot), Places.Offset.ZERO, 0, ThreadLocalRandom.current());
-                int hitbox = ClickerPackets.newEntityId();
-                spawnHitbox(player, spot, hitbox, offset, look, current != null);
-                Shown fresh = new Shown(spawnObject(player, spot, wanted, look, offset, now), hitbox, wanted);
+                int[] ids = idsOf(player.getUniqueId(), spot);
+                // Renvoyées sous les mêmes numéros : une copie restée chez le client est remplacée
+                ClickerPackets.destroy(player, ids[0], ids[1]);
+                spawnHitbox(player, spot, ids[1], offset, look, current != null);
+                Shown fresh = new Shown(ids[0], ids[1], wanted);
                 fresh.offset = offset;
+                spawnObject(player, spot, ids[0], wanted, look, fresh, now);
                 view.shown.put(spot, fresh.starting(now));
             }
         }
     }
 
-    /** Montre l'objet au joueur, à la pose du moment ; rend son numéro d'entité. */
-    private int spawnObject(Player player, Clickers.Spot spot, Look wanted, Appearance look, Places.Offset offset, int now) {
-        int id = ClickerPackets.newEntityId();
+    private int[] idsOf(UUID uuid, Clickers.Spot spot) {
+        return stableIds.computeIfAbsent(uuid, key -> new ConcurrentHashMap<>())
+                .computeIfAbsent(spot, key -> new int[]{ClickerPackets.newEntityId(), ClickerPackets.newEntityId()});
+    }
+
+    /** Montre l'objet au joueur, à la pose du moment. */
+    private void spawnObject(Player player, Clickers.Spot spot, int id, Look wanted, Appearance look, Shown shown, int now) {
         ClickerPackets.spawn(player, id, spot.x() + 0.5, spot.y() + 0.5 + look.height(), spot.z() + 0.5, wanted,
-                Pose.at(look, wanted.isBlock(), now, 0).shifted(offset));
-        return id;
+                Pose.at(look, wanted.isBlock(), now, 0, shown.grow).shifted(shown.offset));
     }
 
     /** Zone de clic centrée sur l'objet : la taille du cookie mobile s'il est en cours, sinon celle de l'apparence. */
@@ -436,7 +685,7 @@ public final class ClickerDisplay {
         if (requested != shown.popPlayed) {
             shown.popPlayed = requested;
             ClickerPackets.move(player, shown.entityId,
-                    Pose.at(look, shown.look.isBlock(), now + POP_UP_TICKS, 1).shifted(shown.offset), POP_UP_TICKS);
+                    Pose.at(look, shown.look.isBlock(), now + POP_UP_TICKS, 1, shown.grow).shifted(shown.offset), POP_UP_TICKS);
             shown.phase = 1;
             shown.nextFrame = now + POP_UP_TICKS;
             return;
@@ -445,7 +694,8 @@ public final class ClickerDisplay {
             return;
         }
         int ticks = shown.phase == 1 ? POP_DOWN_TICKS : look.stepTicks();
-        ClickerPackets.move(player, shown.entityId, Pose.at(look, shown.look.isBlock(), now + ticks, 0).shifted(shown.offset), ticks);
+        ClickerPackets.move(player, shown.entityId,
+                Pose.at(look, shown.look.isBlock(), now + ticks, 0, shown.grow).shifted(shown.offset), ticks);
         shown.phase = 0;
         shown.nextFrame = now + ticks;
     }
@@ -457,14 +707,35 @@ public final class ClickerDisplay {
         int old = shown.hitboxId;
         int fresh = ClickerPackets.newEntityId();
         spawnHitbox(player, spot, fresh, shown.offset, look, true);
+        if (shown.oldHitboxId != Integer.MIN_VALUE) {
+            ClickerPackets.destroy(player, shown.oldHitboxId);
+        }
         shown.oldHitboxId = old;
         shown.hitboxId = fresh;
         ClickerPackets.destroy(player, old);
         int ticks = settings.slideTicks();
-        ClickerPackets.move(player, shown.entityId, Pose.at(look, shown.look.isBlock(), now + ticks, 0).shifted(shown.offset), ticks);
+        ClickerPackets.move(player, shown.entityId, Pose.at(look, shown.look.isBlock(), now + ticks, 0, shown.grow).shifted(shown.offset), ticks);
         shown.popPlayed = shown.popRequested;
         shown.phase = 0;
         shown.nextFrame = now + ticks;
+    }
+
+    /** Cookie bonus : il tourne vite, clignote sa dernière seconde et disparaît à la fin de son temps. */
+    private void animateBonus(View view, Bonus bonus, int now) {
+        Player player = view.player;
+        if (now >= bonus.until) {
+            view.bonus = null;
+            ClickerPackets.destroy(player, bonus.entityId, bonus.hitboxId);
+            return;
+        }
+        if (now < bonus.nextFrame) {
+            return;
+        }
+        boolean blinking = bonus.until - now <= BONUS_BLINK_TICKS;
+        int ticks = blinking ? 2 : BONUS_STEP_TICKS;
+        float size = blinking && (now / 2) % 2 == 0 ? bonus.size * 0.55f : bonus.size;
+        ClickerPackets.move(player, bonus.entityId, Pose.spin(now + ticks, BONUS_TURN_TICKS, size, 0), ticks);
+        bonus.nextFrame = now + ticks;
     }
 
     // ---- design du joueur

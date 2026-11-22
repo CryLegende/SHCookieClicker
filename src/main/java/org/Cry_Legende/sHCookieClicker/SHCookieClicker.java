@@ -17,6 +17,7 @@ import org.Cry_Legende.sHCookieClicker.game.ClickService;
 import org.Cry_Legende.sHCookieClicker.game.ClickerListener;
 import org.Cry_Legende.sHCookieClicker.game.ClickerDisplay;
 import org.Cry_Legende.sHCookieClicker.game.Clickers;
+import org.Cry_Legende.sHCookieClicker.game.Events;
 import org.Cry_Legende.sHCookieClicker.game.Explosions;
 import org.Cry_Legende.sHCookieClicker.game.Feedback;
 import org.Cry_Legende.sHCookieClicker.game.Holograms;
@@ -60,6 +61,7 @@ public final class SHCookieClicker extends JavaPlugin {
     private final Sessions sessions = new Sessions();
     private Feedback feedback;
     private ClickerDisplay display;
+    private Events events;
     private ParticleAnimator particles;
     private Explosions explosions;
     private Holograms holograms;
@@ -88,6 +90,7 @@ public final class SHCookieClicker extends JavaPlugin {
 
         feedback = new Feedback(this);
         display = new ClickerDisplay(this);
+        events = new Events(this);
         particles = new ParticleAnimator();
         explosions = new Explosions(this);
         holograms = new Holograms(this);
@@ -104,6 +107,7 @@ public final class SHCookieClicker extends JavaPlugin {
         }
         Bukkit.getScheduler().runTaskTimer(this, feedback::tick, 2, 2);
         Bukkit.getScheduler().runTaskTimer(this, particles::tick, 1, 1);
+        Bukkit.getScheduler().runTaskTimer(this, events::tick, 5, 5);
         holograms.start();
         display.start();
         ready = true;
@@ -131,6 +135,9 @@ public final class SHCookieClicker extends JavaPlugin {
         }
         if (explosions != null) {
             explosions.clear();
+        }
+        if (events != null) {
+            events.stop();
         }
         if (display != null) {
             display.stop();
@@ -409,6 +416,10 @@ public final class SHCookieClicker extends JavaPlugin {
 
     public ClickerDisplay display() {
         return display;
+    }
+
+    public Events events() {
+        return events;
     }
 
     public ParticleAnimator particles() {

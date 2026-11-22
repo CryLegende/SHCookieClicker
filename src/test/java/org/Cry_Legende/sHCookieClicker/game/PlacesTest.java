@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Places du cookie mobile : grille, blocs pleins écartés, distance entre deux places de suite. */
 class PlacesTest {
-    private static final MovingCookie SETTINGS = new MovingCookie(3, 0.8f, 1.0, 0.25, 0.75, 1.0, 2);
+    private static final MovingCookie SETTINGS = new MovingCookie(3, 0.8f, 1.0, 0.25, 0.75, 1.0, 2, 0);
     // Centre habituel de l'objet : clicker en (-99, 89, 53), hauteur 0,5
     private static final double CX = -98.5;
     private static final double CY = 90.0;
@@ -92,6 +92,6 @@ class PlacesTest {
         Method parse = MovingCookie.class.getDeclaredMethod("parse", org.bukkit.configuration.ConfigurationSection.class);
         parse.setAccessible(true);
         assertEquals(parse.invoke(null, (Object) null), parse.invoke(null, jar.getConfigurationSection("cookie-mobile")));
-        assertEquals(SETTINGS, parse.invoke(null, jar.getConfigurationSection("cookie-mobile")));
+        assertEquals(new MovingCookie(3, 0.8f, 2.0, 1.25, 1.75, 1.0, 2, 12), parse.invoke(null, jar.getConfigurationSection("cookie-mobile")));
     }
 }

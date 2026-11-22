@@ -62,7 +62,7 @@ public final class ClickerListener implements Listener {
     // Avant SHNetwork (MONITOR), qui lance alors les sauvegardes de départ et attend la nôtre
     @EventHandler(priority = EventPriority.NORMAL)
     public void onQuit(PlayerQuitEvent event) {
-        plugin.display().forget(event.getPlayer());
+        plugin.display().quit(event.getPlayer());
         plugin.clicks().leave(event.getPlayer(), true);
     }
 
@@ -72,11 +72,11 @@ public final class ClickerListener implements Listener {
         if (session != null) {
             session.moved(System.currentTimeMillis());
         }
-        // Le client a oublié les entités de l'ancien monde
+        // Ses objets sont retirés puis remontés (le client les a peut-être déjà oubliés, peu importe)
         plugin.display().forget(event.getPlayer());
     }
 
-    // Réapparition : le client reçoit un nouveau monde, sans les entités d'avant
+    // Réapparition : dans le même monde, le client garde les entités d'avant ; elles sont retirées puis remontées
     @EventHandler(priority = EventPriority.MONITOR)
     public void onRespawn(PlayerRespawnEvent event) {
         plugin.display().forget(event.getPlayer());

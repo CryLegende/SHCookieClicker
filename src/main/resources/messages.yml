@@ -79,6 +79,50 @@ explosion:
   titre: '&c&lEXPLOSION DE COOKIES'
   sous-titre: '&7Ramassez-les avant qu''ils ne disparaissent !'
 
+# Évènements (section evenements de config.yml). Barre d'action sauf les titres et les barres de boss.
+serie:
+  # Ajouté au bout de la barre « clic » à partir de 10 clics de série. {serie} = clics de suite.
+  barre: ' &8| &eSérie {serie}'
+  # Un palier : {serie}, {gain}.
+  palier: '&6&lSÉRIE {serie} &8» &e+{gain} ❂'
+  # La série s'arrête après au moins un palier : {serie}.
+  fin: '&7Série terminée &8» &e{serie} clics'
+
+cookie-bonus:
+  # {gain}, {multiplicateur}
+  attrape: '&6Cookie bonus &8» &e+{gain} ❂ &8(×{multiplicateur})'
+  # Titre des deux plus gros gains, sous-titre : {gain}.
+  super-titre: '&e&lSUPER BONUS'
+  jackpot-titre: '&6&lJACKPOT'
+  sous-titre: '&e+{gain} ❂'
+
+frenesie:
+  titre: '&d&lFRÉNÉSIE'
+  # {multiplicateur}, {secondes}
+  sous-titre: '&7Vos clics rapportent &d×{multiplicateur} &7!'
+  # Barre d'action pendant la frénésie : {cookies}, {secondes} restantes.
+  barre: '&d&lFRÉNÉSIE &8» &6{cookies} ❂ &8· &d{secondes} s'
+
+cookie-geant:
+  titre: '&6&lCOOKIE GÉANT'
+  # {clics}, {secondes}
+  sous-titre: '&7Touchez-le &e{clics} fois &7en &e{secondes} s !'
+  # Barre de boss : {fait}, {clics}, {secondes} restantes.
+  barre: '&6Cookie géant &8» &e{fait}&7/&e{clics} &8· &7{secondes} s'
+  reussi-titre: '&a&lBRAVO !'
+  # {gain}
+  reussi-sous-titre: '&7+ &e{gain} ❂'
+  # Raté avec au moins les trois quarts des clics, ou moins : {fait}, {clics}.
+  rate-de-peu: '&cRaté de peu &8» &e{fait}&7/&e{clics}'
+  rate: '&7Cookie géant raté &8» &e{fait}&7/&e{clics}'
+
+fournee:
+  # Barre de boss : {fait}, {objectif}.
+  barre: '&6Fournée commune &8» &e{fait}&7/&e{objectif}'
+  titre: '&6&lFOURNÉE !'
+  # {multiplicateur}, {secondes}
+  sous-titre: '&7Cookies &6×{multiplicateur} &7pour tous pendant &6{secondes} s'
+
 boutique:
   # {manque} = cookies manquants.
   trop-cher: '&7&l« &c&lSH &8&l» &7Il vous manque &c{manque} ❂ &7pour cet achat.'

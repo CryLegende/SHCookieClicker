@@ -29,6 +29,16 @@ public final class Session {
     int goldenFrame;
     Explosions.Explosion explosion;
 
+    // Évènements (fil principal) : série en cours, clics sans évènement, frénésie, cookie géant, dernier clic
+    int streak;
+    long streakAt;
+    int sinceEvent;
+    volatile long frenzyUntil;
+    Events.Giant giant;
+    volatile long lastClickAt;
+    /** La barre d'action garde un message (palier, cookie bonus...) jusqu'à cet instant. */
+    volatile long barHoldUntil;
+
     Session(UUID uuid, long now) {
         this.uuid = uuid;
         this.movedAt = now;
@@ -71,6 +81,14 @@ public final class Session {
 
     boolean golden(long now) {
         return now < goldenUntil;
+    }
+
+    boolean frenzy(long now) {
+        return now < frenzyUntil;
+    }
+
+    boolean held(long now) {
+        return now < barHoldUntil;
     }
 
     /** Un clic de menu à moins de 80 ms du précédent est ignoré (double clic, rafale). */

@@ -13,8 +13,10 @@ import org.bukkit.configuration.ConfigurationSection;
  * @param up             écart maximal au-dessus, en blocs
  * @param minDistance    distance minimale entre deux places de suite, en blocs
  * @param slideTicks     durée du déplacement d'une place à l'autre, en ticks
+ * @param hideRadius     les joueurs à moins de ce nombre de blocs d'un clicker ne se voient plus entre eux (0 : jamais)
  */
-public record MovingCookie(int clicksPerPlace, float hitSize, double side, double down, double up, double minDistance, int slideTicks) {
+public record MovingCookie(int clicksPerPlace, float hitSize, double side, double down, double up, double minDistance, int slideTicks,
+                           double hideRadius) {
 
     static MovingCookie parse(ConfigurationSection section) {
         if (section == null) {
@@ -23,11 +25,12 @@ public record MovingCookie(int clicksPerPlace, float hitSize, double side, doubl
         return new MovingCookie(
                 Math.max(1, Math.min(50, section.getInt("clics-par-place", 3))),
                 (float) clamp(section.getDouble("zone-de-clic", 0.8), 0.3, 4),
-                clamp(section.getDouble("ecart-cote", 1.0), 0, 3),
-                clamp(section.getDouble("ecart-bas", 0.25), 0, 3),
-                clamp(section.getDouble("ecart-haut", 0.75), 0, 3),
+                clamp(section.getDouble("ecart-cote", 2.0), 0, 4),
+                clamp(section.getDouble("ecart-bas", 1.25), 0, 4),
+                clamp(section.getDouble("ecart-haut", 1.75), 0, 4),
                 clamp(section.getDouble("distance-minimale", 1.0), 0, 6),
-                Math.max(1, Math.min(20, section.getInt("deplacement-ticks", 2))));
+                Math.max(1, Math.min(20, section.getInt("deplacement-ticks", 2))),
+                clamp(section.getDouble("masquer-joueurs-rayon", 12), 0, 64));
     }
 
     private static double clamp(double value, double min, double max) {

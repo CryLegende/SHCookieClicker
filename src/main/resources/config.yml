@@ -6,8 +6,10 @@
 #  du joueur). Clic droit : le menu, avec la boutique d'améliorations (des
 #  cookies par clic en plus, prix qui monte à chaque achat), la boutique
 #  VipElite et les designs (bloc du clicker, effet de coup).
-#  Au hasard d'un clic : le cookie doré (clics multipliés un moment) ou
-#  l'explosion de cookies (des cookies à ramasser, visibles du seul joueur).
+#  Au hasard d'un clic : le cookie doré (clics multipliés un moment),
+#  l'explosion de cookies (des cookies à ramasser, visibles du seul joueur),
+#  et les évènements (série, cookie bonus, frénésie, cookie géant, fournée
+#  commune : section evenements).
 #  Un clic au-delà du nombre de clics par seconde permis, ou d'un joueur qui
 #  n'a pas bougé depuis un moment, ne rapporte rien.
 #
@@ -149,13 +151,73 @@ cookie-mobile:
   zone-de-clic: 0.8
   # Places possibles autour de la place habituelle, en blocs (par quart de bloc) : de chaque côté, en dessous et
   # au-dessus. Une place où la zone de clic toucherait un bloc plein est écartée.
-  ecart-cote: 1.0
-  ecart-bas: 0.25
-  ecart-haut: 0.75
+  ecart-cote: 2.0
+  ecart-bas: 1.25
+  ecart-haut: 1.75
   # Distance minimale entre deux places de suite, en blocs.
   distance-minimale: 1.0
   # Durée du déplacement d'une place à l'autre, en ticks.
   deplacement-ticks: 2
+  # Les joueurs à moins de ce nombre de blocs d'un clicker ne se voient plus entre eux (ni leur corps, ni leur zone
+  # de clic) ; ils restent dans la liste des joueurs. 0 : tout le monde se voit.
+  masquer-joueurs-rayon: 12
+
+# Évènements, en plus du cookie doré et de l'explosion. Rien ne se lance pendant le cookie mobile (tournoi), ni
+# eux ni le cookie doré et l'explosion. actif: false : seulement le cookie doré et l'explosion, comme avant.
+evenements:
+  actif: true
+  # Série : des clics qui comptent à moins de « pause-max-secondes » l'un de l'autre, affichée dans la barre
+  # d'action à partir de 10. Tous les « palier » clics de série : cookies par clic × bonus × numéro du palier
+  # (au plus palier-max). Un clic refusé (trop rapide, immobile) arrête la série.
+  serie:
+    pause-max-secondes: 1.5
+    palier: 100
+    bonus: 3
+    palier-max: 5
+  # Cookie bonus : un petit cookie doré apparaît quelques secondes près du clicker, à portée de clic, vu du seul
+  # joueur. Le toucher (clic gauche ou droit) rapporte les cookies par clic × un multiplicateur tiré au sort selon
+  # les poids. Les deux derniers gains de la liste ont un titre (le dernier : jackpot).
+  cookie-bonus:
+    # Un clic sur « chance ».
+    chance: 250
+    # Après ce nombre de clics qui comptent sans aucun évènement, il arrive à coup sûr. 0 : jamais.
+    garantie-clics: 400
+    duree-secondes: 3
+    # Distance au clicker, en blocs.
+    distance-min: 1.2
+    distance-max: 2.2
+    taille: 0.6
+    gains:
+      - poids: 55
+        multiplicateur: 10
+      - poids: 27
+        multiplicateur: 25
+      - poids: 12
+        multiplicateur: 50
+      - poids: 5
+        multiplicateur: 150
+      - poids: 1
+        multiplicateur: 500
+  # Frénésie : pendant quelques secondes, les clics rapportent les cookies par clic × multiplicateur (× celui du
+  # cookie doré s'il est en cours).
+  frenesie:
+    chance: 2000
+    duree-secondes: 8
+    multiplicateur: 5
+  # Cookie géant : l'objet grossit (taille), il faut le toucher « clics » fois en « duree-secondes ». Réussi :
+  # cookies par clic × multiplicateur.
+  cookie-geant:
+    chance: 1500
+    clics: 40
+    duree-secondes: 8
+    multiplicateur: 100
+    taille: 1.8
+  # Fournée commune : les clics qui comptent de tous les joueurs remplissent une jauge (barre de boss, montrée à qui
+  # a cliqué depuis moins de 30 s). Pleine : le cookie doré pendant « duree-secondes » pour chaque joueur qui a
+  # cliqué dans la dernière minute. 0 : pas de fournée.
+  fournee:
+    objectif: 2500
+    duree-secondes: 20
 
 affichage:
   # Séparateur des milliers dans les textes du plugin (1 234 567). Les placeholders gardent la virgule.
@@ -235,6 +297,12 @@ designs:
 #   achat-refuse     pas assez de cookies        design-choisi    design sélectionné
 #   design-retire    design retiré               stats            /cookies
 #   cookie-dore      le cookie doré commence     explosion        une explosion de cookies commence
+#   serie            un palier de série (plus aigu à chaque palier)
+#   cookie-bonus     le cookie bonus apparaît    cookie-bonus-attrape  il est touché (plus aigu pour un gros gain)
+#   jackpot          le plus gros gain du cookie bonus
+#   frenesie         la frénésie commence        cookie-geant     le cookie géant commence
+#   cookie-geant-reussi  défi réussi             cookie-geant-rate    défi raté
+#   fournee          la fournée commune est pleine
 sons:
   actif: true
   clic:
@@ -291,6 +359,42 @@ sons:
     hauteur: 1.0
   explosion:
     son: block.end_portal.spawn
+    volume: 1.0
+    hauteur: 1.0
+  serie:
+    son: block.note_block.pling
+    volume: 0.8
+    hauteur: 1.0
+  cookie-bonus:
+    son: block.amethyst_block.chime
+    volume: 1.0
+    hauteur: 1.5
+  cookie-bonus-attrape:
+    son: entity.experience_orb.pickup
+    volume: 1.0
+    hauteur: 1.0
+  jackpot:
+    son: ui.toast.challenge_complete
+    volume: 0.8
+    hauteur: 1.0
+  frenesie:
+    son: block.beacon.power_select
+    volume: 1.0
+    hauteur: 1.4
+  cookie-geant:
+    son: block.bell.use
+    volume: 1.0
+    hauteur: 0.8
+  cookie-geant-reussi:
+    son: entity.player.levelup
+    volume: 1.0
+    hauteur: 1.3
+  cookie-geant-rate:
+    son: block.note_block.bass
+    volume: 1.0
+    hauteur: 0.6
+  fournee:
+    son: entity.firework_rocket.twinkle
     volume: 1.0
     hauteur: 1.0
 

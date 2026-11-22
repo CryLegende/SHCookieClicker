@@ -33,9 +33,14 @@ public final class Pose {
      * @param pop   force du bond : 0 au repos, 1 au sommet
      */
     public static Frame at(Appearance look, boolean block, long tick, double pop) {
+        return at(look, block, tick, pop, 1);
+    }
+
+    /** @param grow taille multipliée (cookie géant : 1,8), autour du centre de l'objet */
+    public static Frame at(Appearance look, boolean block, long tick, double pop, double grow) {
         double angle = Math.PI * 2 * Math.floorMod(tick, (long) look.revolutionTicks()) / look.revolutionTicks();
         double bob = look.bob() * Math.sin(Math.PI * 2 * Math.floorMod(tick, (long) look.bobTicks()) / look.bobTicks());
-        double scale = (block ? look.blockSize() : look.headSize()) * (1 + look.popGrow() * pop);
+        double scale = (block ? look.blockSize() : look.headSize()) * (1 + look.popGrow() * pop) * grow;
         double y = bob + look.popJump() * pop;
         double x = 0;
         double z = 0;
@@ -47,5 +52,11 @@ public final class Pose {
             y -= half;
         }
         return new Frame((float) x, (float) y, (float) z, (float) Math.sin(angle / 2), (float) Math.cos(angle / 2), (float) scale);
+    }
+
+    /** Cookie bonus (une tête, origine au centre) : un tour par {@code turnTicks} ticks, à la taille donnée. */
+    public static Frame spin(long tick, int turnTicks, float scale, float y) {
+        double angle = Math.PI * 2 * Math.floorMod(tick, (long) turnTicks) / turnTicks;
+        return new Frame(0, y, 0, (float) Math.sin(angle / 2), (float) Math.cos(angle / 2), scale);
     }
 }

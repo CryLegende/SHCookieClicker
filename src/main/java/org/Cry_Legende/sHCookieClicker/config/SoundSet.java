@@ -29,7 +29,16 @@ public final class SoundSet {
         DESIGN_RETIRE("design-retire"),
         STATS("stats"),
         COOKIE_DORE("cookie-dore"),
-        EXPLOSION("explosion");
+        EXPLOSION("explosion"),
+        SERIE("serie"),
+        COOKIE_BONUS("cookie-bonus"),
+        COOKIE_BONUS_ATTRAPE("cookie-bonus-attrape"),
+        JACKPOT("jackpot"),
+        FRENESIE("frenesie"),
+        COOKIE_GEANT("cookie-geant"),
+        COOKIE_GEANT_REUSSI("cookie-geant-reussi"),
+        COOKIE_GEANT_RATE("cookie-geant-rate"),
+        FOURNEE("fournee");
 
         private final String key;
 
@@ -50,11 +59,16 @@ public final class SoundSet {
         this.sounds = sounds;
     }
 
-    static SoundSet parse(ConfigurationSection section, List<String> warnings) {
+    /**
+     * @param jar sons du jar : un son absent du fichier du serveur (ajouté par une version plus récente) prend celui
+     *            du jar ; un son présent mais vide reste muet.
+     */
+    static SoundSet parse(ConfigurationSection section, ConfigurationSection jar, List<String> warnings) {
         Map<Action, Sound> sounds = new EnumMap<>(Action.class);
         boolean enabled = section == null || section.getBoolean("actif", true);
         for (Action action : Action.values()) {
-            String name = section == null ? "" : section.getString(action.key() + ".son", "");
+            ConfigurationSection source = section != null && section.contains(action.key(), true) ? section : jar;
+            String name = source == null ? "" : source.getString(action.key() + ".son", "");
             Key key = resolve(name);
             if (key == null) {
                 if (name != null && !name.isBlank()) {
@@ -62,8 +76,8 @@ public final class SoundSet {
                 }
                 continue;
             }
-            float volume = (float) section.getDouble(action.key() + ".volume", 1.0);
-            float pitch = (float) section.getDouble(action.key() + ".hauteur", 1.0);
+            float volume = (float) source.getDouble(action.key() + ".volume", 1.0);
+            float pitch = (float) source.getDouble(action.key() + ".hauteur", 1.0);
             sounds.put(action, Sound.sound(key, Sound.Source.MASTER, volume, pitch));
         }
         return new SoundSet(enabled, sounds);
@@ -99,6 +113,17 @@ public final class SoundSet {
         Sound sound = sounds.get(action);
         if (sound != null) {
             player.playSound(sound);
+        }
+    }
+
+    /** Le son de l'action, sa hauteur multipliée (un palier plus haut sonne plus aigu). */
+    public void play(Player player, Action action, float pitchFactor) {
+        if (!enabled || player == null) {
+            return;
+        }
+        Sound sound = sounds.get(action);
+        if (sound != null) {
+            player.playSound(Sound.sound(sound.name(), sound.source(), sound.volume(), Math.max(0.5f, Math.min(2f, sound.pitch() * pitchFactor))));
         }
     }
 }

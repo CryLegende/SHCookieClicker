@@ -33,14 +33,26 @@ public final class Feedback {
     /** Après un clic qui compte. */
     void clicked(Player player, Session session, Profile profile) {
         long now = System.currentTimeMillis();
-        if (now - session.barAt >= BAR_MILLIS) {
+        if (session.frenzy(now)) {
+            // La barre de la frénésie est envoyée par tick()
+            return;
+        }
+        if (now - session.barAt >= BAR_MILLIS && !session.held(now)) {
             session.barAt = now;
             session.barPending = false;
-            player.sendActionBar(Text.of(plugin.messages().raw("barre.clic", "cookies", plugin.number(profile.cookies()))));
+            player.sendActionBar(Text.of(clickBar(session, profile)));
             return;
         }
         session.barPending = true;
         pending.add(session);
+    }
+
+    /** La barre « clic », avec la série en cours au bout. */
+    private String clickBar(Session session, Profile profile) {
+        Messages messages = plugin.messages();
+        String bar = messages.raw("barre.clic", "cookies", plugin.number(profile.cookies()));
+        int streak = plugin.events().shownStreak(session);
+        return streak > 0 ? bar + messages.raw("serie.barre", "serie", plugin.number(streak)) : bar;
     }
 
     /** Un clic refusé : son et message, au plus quatre fois par seconde. */
@@ -51,6 +63,7 @@ public final class Feedback {
         }
         session.deniedAt = now;
         session.barAt = now;
+        session.barHoldUntil = 0;
         plugin.settings().sounds.play(player, SoundSet.Action.CLIC_REFUSE);
         player.sendActionBar(Text.of(plugin.messages().raw(key)));
     }
@@ -60,7 +73,8 @@ public final class Feedback {
         player.sendActionBar(Text.of(plugin.messages().raw("barre.ramassage", "cookies", plugin.number(profile.cookies()), "gain", plugin.number(gain))));
     }
 
-    void startGolden(Session session) {
+    /** Cookie doré ou frénésie : la barre est envoyée en continu près du clicker jusqu'à la fin. */
+    void startBoost(Session session) {
         golden.add(session);
     }
 
@@ -81,7 +95,7 @@ public final class Feedback {
                 iterator.remove();
                 continue;
             }
-            if (now - session.barAt < BAR_MILLIS) {
+            if (now - session.barAt < BAR_MILLIS || session.held(now)) {
                 continue;
             }
             iterator.remove();
@@ -89,21 +103,21 @@ public final class Feedback {
             session.barAt = now;
             Player player = Bukkit.getPlayer(session.uuid);
             Profile profile = plugin.profiles().get(session.uuid);
-            if (player != null && profile != null && !session.golden(now)) {
-                player.sendActionBar(Text.of(plugin.messages().raw("barre.clic", "cookies", plugin.number(profile.cookies()))));
+            if (player != null && profile != null && !session.golden(now) && !session.frenzy(now)) {
+                player.sendActionBar(Text.of(clickBar(session, profile)));
             }
         }
         for (Iterator<Session> iterator = golden.iterator(); iterator.hasNext(); ) {
             Session session = iterator.next();
             Player player = Bukkit.getPlayer(session.uuid);
-            if (player == null || !session.golden(now)) {
+            if (player == null || !session.golden(now) && !session.frenzy(now)) {
                 iterator.remove();
                 continue;
             }
-            if (!plugin.clickers().near(player.getLocation(), GOLDEN_DISTANCE)) {
+            if (session.held(now) || !plugin.clickers().near(player.getLocation(), GOLDEN_DISTANCE)) {
                 continue;
             }
-            player.sendActionBar(Text.of(goldenBar(session, now)));
+            player.sendActionBar(Text.of(session.frenzy(now) ? frenzyBar(session, now) : goldenBar(session, now)));
         }
     }
 
@@ -116,7 +130,7 @@ public final class Feedback {
             return messages.raw("barre.trop-rapide");
         }
         Profile profile = plugin.profiles().get(session.uuid);
-        String text = Text.plain(messages.raw("barre.clic", "cookies", plugin.number(profile == null ? 0 : profile.cookies())));
+        String text = Text.plain(profile == null ? messages.raw("barre.clic", "cookies", "0") : clickBar(session, profile));
         String base = messages.raw("cookie-dore.couleur");
         String shine = messages.raw("cookie-dore.reflet");
         int length = text.length();
@@ -127,5 +141,19 @@ public final class Feedback {
         session.goldenFrame = (start + 1) % length;
         int end = Math.min(length, start + 3);
         return base + text.substring(0, start) + shine + text.substring(start, end) + base + text.substring(end);
+    }
+
+    /** Barre de la frénésie : les cookies et les secondes qui restent. */
+    private String frenzyBar(Session session, long now) {
+        Messages messages = plugin.messages();
+        if (session.idle(now, plugin.settings().afkMillis)) {
+            return messages.raw("barre.afk");
+        }
+        if (session.overflowing(now, plugin.settings().maxClicksPerSecond)) {
+            return messages.raw("barre.trop-rapide");
+        }
+        Profile profile = plugin.profiles().get(session.uuid);
+        long left = Math.max(0, (session.frenzyUntil - now + 999) / 1000);
+        return messages.raw("frenesie.barre", "cookies", plugin.number(profile == null ? 0 : profile.cookies()), "secondes", String.valueOf(left));
     }
 }

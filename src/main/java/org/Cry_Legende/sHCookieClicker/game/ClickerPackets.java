@@ -32,6 +32,9 @@ import java.util.UUID;
 final class ClickerPackets {
 
     // Métadonnées (26.3) : drapeaux de l'entité, puis celles d'un display, d'un item display et d'un block display
+    private static final int FLAGS = 0;
+    private static final byte FLAG_GLOWING = 0x40;
+    private static final int GLOW_COLOR = 22;
     private static final int INTERPOLATION_DELAY = 8;
     private static final int TRANSFORMATION_DURATION = 9;
     private static final int TRANSLATION = 11;
@@ -57,7 +60,16 @@ final class ClickerPackets {
 
     /** Montre l'objet au joueur, à la pose donnée, centré en (x, y, z). */
     static void spawn(Player viewer, int entityId, double x, double y, double z, Look look, Pose.Frame frame) {
-        List<EntityData<?>> data = new ArrayList<>(8);
+        spawn(viewer, entityId, x, y, z, look, frame, -1);
+    }
+
+    /** Pareil, avec un contour lumineux de cette couleur (0xRRGGBB ; -1 : sans contour). */
+    static void spawn(Player viewer, int entityId, double x, double y, double z, Look look, Pose.Frame frame, int glow) {
+        List<EntityData<?>> data = new ArrayList<>(10);
+        if (glow >= 0) {
+            data.add(new EntityData<>(FLAGS, EntityDataTypes.BYTE, FLAG_GLOWING));
+            data.add(new EntityData<>(GLOW_COLOR, EntityDataTypes.INT, glow));
+        }
         data.add(new EntityData<>(INTERPOLATION_DELAY, EntityDataTypes.INT, 0));
         data.add(new EntityData<>(TRANSFORMATION_DURATION, EntityDataTypes.INT, 0));
         pose(data, frame);

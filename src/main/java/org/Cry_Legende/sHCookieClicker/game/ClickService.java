@@ -73,6 +73,7 @@ public final class ClickService {
         Session session = plugin.sessions().close(uuid);
         if (session != null) {
             plugin.feedback().forget(session);
+            plugin.events().leave(player, session);
             Explosions.Explosion explosion = session.explosion;
             if (explosion != null) {
                 plugin.sync(() -> plugin.explosions().finish(session, explosion));
@@ -108,11 +109,14 @@ public final class ClickService {
         Settings settings = plugin.settings();
         long now = System.currentTimeMillis();
         boolean tooFast = session.fill(now, settings.maxClicksPerSecond);
+        Events events = plugin.events();
         if (session.idle(now, settings.afkMillis)) {
+            events.denied(player, session);
             plugin.feedback().denied(player, session, "barre.afk");
             return;
         }
         if (tooFast) {
+            events.denied(player, session);
             plugin.feedback().denied(player, session, "barre.trop-rapide");
             return;
         }
@@ -120,22 +124,44 @@ public final class ClickService {
         Location cell = new Location(player.getWorld(), spot.x(), spot.y(), spot.z());
         playEffect(player, session, profile, cell, now);
         boolean golden = session.golden(now);
-        profile.click(golden ? settings.goldenMultiplier : 1);
+        boolean live = events.live();
+        long multiplier = (golden ? settings.goldenMultiplier : 1) * (live ? events.frenzyMultiplier(session, now) : 1);
+        profile.click(multiplier);
         plugin.ranking().markChanged();
         settings.sounds.play(player, SoundSet.Action.CLIC);
         plugin.display().pop(player, spot);
+        if (plugin.display().isMoving()) {
+            // Cookie mobile (tournoi) : aucun évènement, le cookie qui bouge en est déjà un
+            plugin.feedback().clicked(player, session, profile);
+            return;
+        }
+        if (live && events.counted(player, session, profile, spot, now)) {
+            // Ce clic a déjà donné un palier, un cookie géant réussi ou une fournée
+            if (!golden) {
+                plugin.feedback().clicked(player, session, profile);
+            }
+            return;
+        }
         if (golden) {
+            if (live) {
+                events.roll(player, session, spot, now, true);
+            }
             return;
         }
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        if (random.nextInt(settings.goldenChance) == 0) {
+        boolean busy = live && events.busy(session, now);
+        if (!busy && random.nextInt(settings.goldenChance) == 0) {
             startGolden(player, session, now);
+            events.started(session);
             return;
         }
         if (session.explosion == null && random.nextInt(settings.explosionChance) == 0) {
             title(player, "explosion.titre", "explosion.sous-titre");
             settings.sounds.play(player, SoundSet.Action.EXPLOSION);
             plugin.explosions().start(player, session, cell);
+            events.started(session);
+        } else if (live) {
+            events.roll(player, session, spot, now, busy);
         }
         plugin.feedback().clicked(player, session, profile);
     }
@@ -146,7 +172,7 @@ public final class ClickService {
         session.goldenFrame = 0;
         title(player, "cookie-dore.titre", "cookie-dore.sous-titre");
         settings.sounds.play(player, SoundSet.Action.COOKIE_DORE);
-        plugin.feedback().startGolden(session);
+        plugin.feedback().startBoost(session);
     }
 
     private void playEffect(Player player, Session session, Profile profile, Location cell, long now) {
