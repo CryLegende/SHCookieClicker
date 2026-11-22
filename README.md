@@ -9,6 +9,8 @@ Le Cookie Clicker du spawn de SkyHand (Paper 26.3, Java 25).
   en page de SkyHand (cadre noir) pour tout le monde.
 - Au hasard d'un clic : le **cookie doré** (les clics rapportent le double pendant une minute) ou l'**explosion de
   cookies** (vingt cookies à ramasser, vus du seul joueur, dix fois les cookies par clic chacun).
+- Des **évènements** pour que quelque chose arrive souvent : série, cookie bonus, frénésie, cookie géant, fournée
+  commune (voir plus bas).
 - **Anti-autoclic** : au-delà de 12 clics par seconde, les clics ne rapportent plus rien jusqu'à ce que le joueur
   ralentisse. **Anti-AFK** : un joueur qui n'a pas changé de bloc depuis 15 secondes ne gagne plus rien.
 - Les réglages, les boutiques et les sons sont dans `config.yml` (son en-tête décrit tout), les textes dans
@@ -31,6 +33,12 @@ droit : le menu) et joués au tick suivant sur le fil principal.
 - Un joueur le voit à moins de `apparence.rayon` blocs (jamais plus loin que sa distance de vue), le perd un peu plus
   loin (pas de clignotement), et le retrouve en revenant. Il est remonté après un changement de monde, une
   réapparition, un rechargement (`/shcookieclicker reload`) ; au déchargement du plugin il disparaît chez tout le monde.
+- **Jamais de copie figée chez le client** : une réapparition dans le même monde laisse au client les entités qu'il
+  avait. Les vues ne changent que sur le fil principal, une vue n'est jamais oubliée sans que ses entités soient
+  retirées chez le joueur (retirer une entité que le client a déjà oubliée ne lui coûte rien), et l'objet comme la zone
+  de clic gardent le même numéro d'entité pour un joueur jusqu'à son départ : un objet renvoyé remplace toujours celui
+  que le client aurait encore. (Jusqu'à la 2.4, une réapparition ou un aller-retour dans un autre monde laissait un
+  cookie immobile à côté du vrai.)
 - Il demande le plugin **packetevents**, sans lequel le plugin ne démarre pas. Réglages : `apparence` dans `config.yml`.
 - `/shcookieclicker set clicker <n>` prend toujours le bloc cliqué comme repère : le clicker est sa case, l'objet
   flotte à `hauteur` au-dessus de son centre ; le bloc lui-même peut être de l'air.
@@ -42,17 +50,49 @@ droit : le menu) et joués au tick suivant sur le fil principal.
 qui clique toujours au même endroit, ne touche plus rien : il faut viser. Le nombre de clics sur le clicker devient
 une mesure d'adresse, la même pour tous, quelles que soient les améliorations.
 
-- Places : une grille au quart de bloc autour de la place habituelle (`ecart-cote`, `ecart-bas`, `ecart-haut`),
-  calculée au lancement d'après les blocs du monde ; une place où la zone toucherait un bloc plein est écartée. Deux
+- Places : une grille au quart de bloc autour de la place habituelle (`ecart-cote` 2, `ecart-bas` 1,25, `ecart-haut`
+  1,75 blocs), calculée au lancement d'après les blocs du monde ; une place où la zone toucherait un bloc plein est
+  écartée. Deux
   places de suite sont à au moins `distance-minimale` (1 bloc). L'objet glisse vers la nouvelle place en
   `deplacement-ticks` (2).
 - À chaque changement de place, la zone de clic est remplacée par une neuve : un clic envoyé avant que le joueur ait vu
   la nouvelle place vise l'ancienne zone et ne compte pas (il est bloqué, sans cookie ni bond).
-- Le reste ne change pas : 12 clics par seconde au plus, anti-AFK, cookie doré, explosions, designs.
+- **Joueurs masqués entre eux** : les joueurs à moins de `masquer-joueurs-rayon` blocs (12) d'un clicker ne se voient
+  plus, ni leur corps ni leur zone de clic (une quinzaine de joueurs sur un cookie qui bouge se gênaient). Masquage
+  par l'API de Paper (le pseudo flottant d'UnlimitedNametags suit) ; le retrait de la liste des joueurs que Paper
+  envoie avec est bloqué (paquet), donc le Tab ne bouge pas, et le chat passe. S'éloigner, la fin du mode ou l'arrêt
+  du plugin rendent tout le monde visible ; un joueur qui part pendant le masquage est d'abord rendu visible, pour que
+  son nom quitte bien la liste. 0 : personne n'est masqué.
+- Ni cookie doré, ni explosion, ni évènement pendant le mode : le cookie qui bouge est déjà l'évènement. Le reste ne
+  change pas : 12 clics par seconde au plus, anti-AFK, designs.
 - Le mode s'arrête seul au bout du temps donné, ou par `/shcookieclicker moving off`. Il ne survit pas à un
   rechargement du plugin.
 - SHFastTournament le lance avec le tournoi `Cookie-mobile` (type `PLACEHOLDER` sur `%cookieclicker_clickerclicks%`) :
   `start-commands: shcookieclicker moving %seconds%`, `end-commands: shcookieclicker moving off`.
+
+## Évènements
+
+Section `evenements` de `config.yml` (`actif: false` : seulement le cookie doré et l'explosion, comme avant la 2.5) ;
+textes dans `messages.yml` (`serie`, `cookie-bonus`, `frenesie`, `cookie-geant`, `fournee`), un son par évènement dans
+`sons`. Un seul évènement par clic, et un clic qui a déjà donné un palier, un cookie géant réussi ou une fournée n'en
+tire pas d'autre.
+
+- **Série** : des clics qui comptent à moins de 1,5 s l'un de l'autre. Affichée au bout de la barre d'action à partir
+  de 10 ; tous les 100 clics de série, un bonus de cookies par clic × 3 × numéro du palier (au plus 5), son plus aigu à
+  chaque palier. Un clic refusé ou une pause l'arrête (« Série terminée » si un palier a été atteint).
+- **Cookie bonus** : un petit cookie doré lumineux apparaît 3 s près du clicker, à portée de clic du joueur, vu de lui
+  seul (paquets, comme l'objet du clicker ; il clignote sa dernière seconde). Le toucher rapporte les cookies par clic
+  × un multiplicateur tiré au sort (×10 55 %, ×25 27 %, ×50 12 %, ×150 5 %, ×500 1 % = jackpot, avec titre).
+  Un clic sur 250 ; **garantie** : après 400 clics qui comptent sans aucun évènement, il arrive à coup sûr.
+- **Frénésie** : 8 s où les clics rapportent ×5 (×10 avec le cookie doré), un clic sur 2 000.
+- **Cookie géant** : l'objet grossit (×1,8), barre de boss « 12/40 · 5 s » : 40 touches en 8 s rapportent les cookies
+  par clic × 100 ; raté, la barre d'action dit combien (« raté de peu » à partir des trois quarts). Un clic sur 1 500.
+- **Fournée commune** : les clics qui comptent de tous les joueurs remplissent une jauge de 2 500 (barre de boss
+  montrée à qui a cliqué depuis moins de 30 s près d'un clicker) ; pleine, le cookie doré pendant 20 s pour chaque
+  joueur qui a cliqué dans la dernière minute.
+
+Ordre de grandeur pour un joueur actif (7 clics/s, sans fournée) : environ +35 % de cookies par rapport aux seuls
+cookie doré et explosion, et un évènement toutes les 25 s en moyenne en plus des paliers de série.
 
 ## Commandes et permissions
 
