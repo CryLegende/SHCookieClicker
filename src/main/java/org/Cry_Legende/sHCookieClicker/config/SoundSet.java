@@ -71,7 +71,7 @@ public final class SoundSet {
             String name = source == null ? "" : source.getString(action.key() + ".son", "");
             Key key = resolve(name);
             if (key == null) {
-                if (name != null && !name.isBlank()) {
+                if (name != null && !name.isBlank() && !name.trim().equalsIgnoreCase("none")) {
                     warnings.add("son « " + name + " » (sons." + action.key() + ") inconnu : muet");
                 }
                 continue;

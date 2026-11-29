@@ -289,9 +289,11 @@ designs:
       particule-secondaire: ENCHANT
       prix: 300000
 
-# Chaque son répond à une action du joueur.
+# Chaque son répond à une action du joueur. « son » : nom du son (entity.item.pickup ou ENTITY_ITEM_PICKUP), none ou
+# vide = muet ; volume et hauteur à côté. Les sons du jeu lui-même (clic, cookies, évènements) sont libres, les autres
+# suivent les catégories de SkyHand (navigation, validation, refus, info, récompense, échec).
 #   clic             un clic qui compte          clic-refuse      un clic refusé (trop rapide, immobile)
-#   ouverture        clic droit : le menu        navigation       un sous-menu, la page suivante
+#   ouverture        clic droit : le menu (muet) navigation       un sous-menu, la page suivante
 #   retour           « Retour », page précédente vipelite         boutique VipElite ouverte
 #   vipelite-refuse  VipElite sans le grade      achat            achat réussi
 #   achat-refuse     pas assez de cookies        design-choisi    design sélectionné
@@ -310,49 +312,49 @@ sons:
     volume: 1.0
     hauteur: 1.0
   clic-refuse:
-    son: block.anvil.break
-    volume: 1.0
+    son: entity.villager.no
+    volume: 0.6
     hauteur: 1.0
   ouverture:
-    son: ui.toast.in
+    son: none
     volume: 1.0
     hauteur: 1.0
   navigation:
-    son: block.note_block.bass
-    volume: 1.0
+    son: item.book.page_turn
+    volume: 0.8
     hauteur: 1.0
   retour:
-    son: entity.bat.takeoff
-    volume: 1.0
+    son: item.book.page_turn
+    volume: 0.8
     hauteur: 1.0
   vipelite:
-    son: block.note_block.snare
-    volume: 1.0
+    son: item.book.page_turn
+    volume: 0.8
     hauteur: 1.0
   vipelite-refuse:
-    son: block.anvil.break
-    volume: 1.0
+    son: entity.villager.no
+    volume: 0.6
     hauteur: 1.0
   achat:
-    son: entity.player.levelup
-    volume: 1.0
-    hauteur: 1.0
+    son: entity.experience_orb.pickup
+    volume: 0.35
+    hauteur: 1.2
   achat-refuse:
-    son: block.anvil.break
-    volume: 1.0
+    son: entity.villager.no
+    volume: 0.6
     hauteur: 1.0
   design-choisi:
-    son: block.note_block.pling
-    volume: 1.0
-    hauteur: 1.0
+    son: entity.experience_orb.pickup
+    volume: 0.35
+    hauteur: 1.2
   design-retire:
-    son: block.lava.pop
-    volume: 1.0
-    hauteur: 1.0
+    son: entity.experience_orb.pickup
+    volume: 0.35
+    hauteur: 1.2
   stats:
-    son: block.lava.pop
-    volume: 1.0
-    hauteur: 1.0
+    son: block.note_block.harp
+    volume: 0.5
+    hauteur: 1.2
   cookie-dore:
     son: block.amethyst_block.hit
     volume: 1.0
@@ -371,11 +373,11 @@ sons:
     hauteur: 1.5
   cookie-bonus-attrape:
     son: entity.experience_orb.pickup
-    volume: 1.0
-    hauteur: 1.0
+    volume: 0.35
+    hauteur: 1.2
   jackpot:
     son: ui.toast.challenge_complete
-    volume: 0.8
+    volume: 0.5
     hauteur: 1.0
   frenesie:
     son: block.beacon.power_select
@@ -387,11 +389,11 @@ sons:
     hauteur: 0.8
   cookie-geant-reussi:
     son: entity.player.levelup
-    volume: 1.0
-    hauteur: 1.3
+    volume: 0.5
+    hauteur: 1.0
   cookie-geant-rate:
     son: block.note_block.bass
-    volume: 1.0
+    volume: 0.35
     hauteur: 0.6
   fournee:
     son: entity.firework_rocket.twinkle
