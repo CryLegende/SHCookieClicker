@@ -57,12 +57,14 @@ une mesure d'adresse, la même pour tous, quelles que soient les améliorations.
   `deplacement-ticks` (2).
 - À chaque changement de place, la zone de clic est remplacée par une neuve : un clic envoyé avant que le joueur ait vu
   la nouvelle place vise l'ancienne zone et ne compte pas (il est bloqué, sans cookie ni bond).
-- **Joueurs masqués entre eux** : les joueurs à moins de `masquer-joueurs-rayon` blocs (12) d'un clicker ne se voient
-  plus, ni leur corps ni leur zone de clic (une quinzaine de joueurs sur un cookie qui bouge se gênaient). Masquage
-  par l'API de Paper (le pseudo flottant d'UnlimitedNametags suit) ; le retrait de la liste des joueurs que Paper
-  envoie avec est bloqué (paquet), donc le Tab ne bouge pas, et le chat passe. S'éloigner, la fin du mode ou l'arrêt
-  du plugin rendent tout le monde visible ; un joueur qui part pendant le masquage est d'abord rendu visible, pour que
-  son nom quitte bien la liste. 0 : personne n'est masqué.
+- **Joueurs transparents entre eux** (2.6) : les joueurs à moins de `masquer-joueurs-rayon` blocs (12) d'un clicker se
+  voient en fantômes entre eux (une quinzaine de joueurs sur un cookie qui bouge se gênaient). Tout passe par des
+  paquets propres à chacun (`GhostView`) : chez lui seul, les autres sont invisibles (drapeau des métadonnées), sans
+  armure ni objet en main, et rangés avec lui dans une équipe qui voit ses invisibles ; l'équipe que leur donnait TAB
+  est notée au passage et rendue à la fin. Les joueurs plus loin les voient normalement ; le pseudo flottant
+  d'UnlimitedNametags reste. Un clic sur un fantôme ne va pas plus loin : il compte s'il passe par la zone de clic du
+  cookie (rayon tiré des yeux du joueur, 3,6 blocs au plus). S'éloigner, la fin du mode, un départ ou l'arrêt du plugin
+  rendent tout le monde visible. 0 : personne n'est transparent.
 - Ni cookie doré, ni explosion, ni évènement pendant le mode : le cookie qui bouge est déjà l'évènement. Le reste ne
   change pas : 12 clics par seconde au plus, anti-AFK, designs.
 - Le mode s'arrête seul au bout du temps donné, ou par `/shcookieclicker moving off`. Il ne survit pas à un

@@ -49,7 +49,8 @@ import java.util.logging.Level;
  * Cookie mobile (/shcookieclicker moving, pour les tournois) : la zone de clic rétrécit et l'objet de chaque joueur
  * change de place tous les quelques clics qui comptent. À chaque changement, la zone de clic est remplacée par une
  * neuve : un clic envoyé avant que le joueur ait vu la nouvelle place vise l'ancienne et ne compte pas. Les joueurs
- * près du clicker ne se voient plus entre eux (Crowd).
+ * près du clicker se voient en transparence entre eux (Crowd) ; un clic qui tombe sur l'un d'eux traverse : il compte
+ * si le regard du joueur passe par la zone de clic de son cookie.
  */
 public final class ClickerDisplay {
     private static final int SWEEP_TICKS = 10;
@@ -73,6 +74,8 @@ public final class ClickerDisplay {
     private static final int BONUS_GLOW = 0xFFAA00;
     /** Le cookie bonus apparaît à portée de clic du joueur (yeux → centre), quand une place le permet. */
     private static final double BONUS_REACH = 3.3;
+    /** Clic qui traverse un joueur transparent : portée du regard jusqu'à la zone de clic (portée du jeu, 3, et une marge). */
+    private static final double THROUGH_REACH = 3.6;
 
     private final SHCookieClicker plugin;
     private final Map<UUID, View> views = new ConcurrentHashMap<>();
@@ -172,12 +175,13 @@ public final class ClickerDisplay {
         }
     }
 
+    /** Un clic ; spot null : clic sur un joueur transparent, à faire traverser vers le cookie visé. */
     private record Click(View view, Clickers.Spot spot, int hitboxId, boolean left, boolean bonus) {
     }
 
     public ClickerDisplay(SHCookieClicker plugin) {
         this.plugin = plugin;
-        this.crowd = new Crowd(plugin);
+        this.crowd = new Crowd();
     }
 
     public void start() {
@@ -445,6 +449,11 @@ public final class ClickerDisplay {
 
     // ---- clics (fil réseau)
 
+    /** Ce joueur voit cette entité en transparence (un autre joueur de la foule du cookie mobile). */
+    boolean isGhost(UUID uuid, int entityId) {
+        return crowd.isGhost(uuid, entityId);
+    }
+
     /** Vrai si cette entité est la zone de clic (actuelle ou tout juste remplacée) d'un clicker de ce joueur, ou son cookie bonus. */
     boolean owns(UUID uuid, int entityId) {
         View view = views.get(uuid);
@@ -470,6 +479,90 @@ public final class ClickerDisplay {
             }
         }
         return null;
+    }
+
+    /**
+     * Un clic sur un joueur vu en transparence (cookie mobile) : il traverse, joué au prochain tick s'il passe par la zone
+     * de clic du cookie. Vrai si l'entité est un de ces joueurs : le paquet ne va pas plus loin.
+     */
+    boolean throughGhost(UUID uuid, int entityId, boolean left) {
+        if (!crowd.isGhost(uuid, entityId)) {
+            return false;
+        }
+        View view = views.get(uuid);
+        if (view == null) {
+            return true;
+        }
+        if (!left) {
+            long now = System.currentTimeMillis();
+            if (now - view.rightAt < RIGHT_CLICK_GAP_MILLIS) {
+                return true;
+            }
+            view.rightAt = now;
+        }
+        if (view.queued.incrementAndGet() > MAX_QUEUED_CLICKS) {
+            view.queued.decrementAndGet();
+            return true;
+        }
+        clicks.add(new Click(view, null, Integer.MIN_VALUE, left, false));
+        return true;
+    }
+
+    /** Le clicker dont la zone de clic est sur la ligne du regard du joueur, à portée ; null s'il n'y en a pas. */
+    private Clickers.Spot aimed(View view) {
+        Player player = view.player;
+        Location eye = player.getEyeLocation();
+        org.bukkit.util.Vector dir = eye.getDirection();
+        Appearance look = plugin.settings().appearance;
+        boolean small = moving != null;
+        double width = small ? plugin.settings().movingCookie.hitSize() : look.hitWidth();
+        double height = small ? plugin.settings().movingCookie.hitSize() : look.hitHeight();
+        Clickers.Spot best = null;
+        double bestDistance = THROUGH_REACH;
+        for (Map.Entry<Clickers.Spot, Shown> entry : view.shown.entrySet()) {
+            Clickers.Spot spot = entry.getKey();
+            if (!spot.world().equals(player.getWorld().getName())) {
+                continue;
+            }
+            Places.Offset offset = entry.getValue().offset;
+            double cx = spot.x() + 0.5 + offset.x();
+            double cy = spot.y() + 0.5 + look.height() + offset.y();
+            double cz = spot.z() + 0.5 + offset.z();
+            double distance = rayBox(eye.getX(), eye.getY(), eye.getZ(), dir.getX(), dir.getY(), dir.getZ(),
+                    cx - width / 2, cy - height / 2, cz - width / 2, cx + width / 2, cy + height / 2, cz + width / 2);
+            if (distance >= 0 && distance <= bestDistance) {
+                bestDistance = distance;
+                best = spot;
+            }
+        }
+        return best;
+    }
+
+    /** Distance le long du rayon jusqu'à la boîte, -1 s'il la manque (méthode des tranches). */
+    static double rayBox(double ox, double oy, double oz, double dx, double dy, double dz,
+                         double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
+        double near = Double.NEGATIVE_INFINITY;
+        double far = Double.POSITIVE_INFINITY;
+        double[] o = {ox, oy, oz};
+        double[] d = {dx, dy, dz};
+        double[] lo = {minX, minY, minZ};
+        double[] hi = {maxX, maxY, maxZ};
+        for (int axis = 0; axis < 3; axis++) {
+            if (Math.abs(d[axis]) < 1e-9) {
+                if (o[axis] < lo[axis] || o[axis] > hi[axis]) {
+                    return -1;
+                }
+                continue;
+            }
+            double t1 = (lo[axis] - o[axis]) / d[axis];
+            double t2 = (hi[axis] - o[axis]) / d[axis];
+            near = Math.max(near, Math.min(t1, t2));
+            far = Math.min(far, Math.max(t1, t2));
+        }
+        if (near > far || far < 0) {
+            return -1;
+        }
+        return Math.max(0, near);
     }
 
     /** Un clic sur la zone de clic ou le cookie bonus : joué au prochain tick, sur le fil principal. */
@@ -510,13 +603,22 @@ public final class ClickerDisplay {
                     catchBonus(click.view, click.hitboxId);
                     continue;
                 }
-                Shown shown = click.view.shown.get(click.spot);
-                if (shown == null || shown.hitboxId != click.hitboxId) {
-                    // Zone remplacée depuis : le clic visait l'ancienne place du cookie mobile
-                    continue;
+                Clickers.Spot spot = click.spot;
+                if (spot == null) {
+                    // A traversé un joueur transparent : compte seulement si le regard passe par la zone de clic
+                    spot = aimed(click.view);
+                    if (spot == null) {
+                        continue;
+                    }
+                } else {
+                    Shown shown = click.view.shown.get(spot);
+                    if (shown == null || shown.hitboxId != click.hitboxId) {
+                        // Zone remplacée depuis : le clic visait l'ancienne place du cookie mobile
+                        continue;
+                    }
                 }
                 if (click.left) {
-                    plugin.clicks().leftClick(player, click.spot);
+                    plugin.clicks().leftClick(player, spot);
                 } else {
                     plugin.clicks().rightClick(player);
                 }

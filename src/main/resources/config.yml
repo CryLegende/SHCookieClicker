@@ -158,8 +158,9 @@ cookie-mobile:
   distance-minimale: 1.0
   # Durée du déplacement d'une place à l'autre, en ticks.
   deplacement-ticks: 2
-  # Les joueurs à moins de ce nombre de blocs d'un clicker ne se voient plus entre eux (ni leur corps, ni leur zone
-  # de clic) ; ils restent dans la liste des joueurs. 0 : tout le monde se voit.
+  # Les joueurs à moins de ce nombre de blocs d'un clicker se voient en transparence entre eux (sans armure ni objet
+  # en main) ; un clic sur l'un d'eux traverse vers le cookie. Les joueurs plus loin les voient normalement.
+  # 0 : tout le monde se voit normalement.
   masquer-joueurs-rayon: 12
 
 # Évènements, en plus du cookie doré et de l'explosion. Rien ne se lance pendant le cookie mobile (tournoi), ni

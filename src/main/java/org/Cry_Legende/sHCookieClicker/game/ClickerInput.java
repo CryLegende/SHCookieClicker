@@ -14,7 +14,8 @@ import java.util.UUID;
 
 /**
  * Clics sur la zone de clic du clicker. Elle n'existe que chez le joueur : le serveur ne la connaît pas, le paquet
- * s'arrête ici. Les clics arrivent sur le fil réseau et sont remis au minuteur du fil principal (ClickerDisplay).
+ * s'arrête ici. Pendant le cookie mobile, un clic sur un joueur vu en transparence s'arrête ici aussi et traverse vers
+ * le cookie. Les clics arrivent sur le fil réseau et sont remis au minuteur du fil principal (ClickerDisplay).
  * Paquets rares : un seul test de type pour tous les autres.
  */
 final class ClickerInput extends PacketListenerAbstract {
@@ -47,7 +48,8 @@ final class ClickerInput extends PacketListenerAbstract {
             left = packet.getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK;
             if (!left && packet.getHand() != InteractionHand.MAIN_HAND) {
                 // Seule la main principale compte ; le paquet de l'autre main est tout de même bloqué
-                if (event.getUser() != null && display.owns(event.getUser().getUUID(), entityId)) {
+                if (event.getUser() != null && (display.owns(event.getUser().getUUID(), entityId)
+                        || display.isGhost(event.getUser().getUUID(), entityId))) {
                     event.setCancelled(true);
                 }
                 return;
@@ -56,7 +58,13 @@ final class ClickerInput extends PacketListenerAbstract {
             return;
         }
         UUID uuid = event.getUser() == null ? null : event.getUser().getUUID();
-        if (uuid == null || !display.owns(uuid, entityId)) {
+        if (uuid == null) {
+            return;
+        }
+        if (!display.owns(uuid, entityId)) {
+            if (display.throughGhost(uuid, entityId, left)) {
+                event.setCancelled(true);
+            }
             return;
         }
         event.setCancelled(true);
