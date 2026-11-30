@@ -15,9 +15,8 @@ import java.util.UUID;
 import java.util.logging.Logger;
 
 /**
- * Base du Cookie Clicker : fichier SQLite du serveur, MySQL, ou base partagée du mode réseau. Les tables et leurs
- * colonnes sont celles de CookieClicker (cookieclicker_players, cookieclicker_shops, cookieclicker_migrations) :
- * la base d'un serveur se lit telle quelle.
+ * Base du Cookie Clicker : fichier SQLite du serveur, MySQL, ou base partagée du mode réseau. Tables :
+ * cookieclicker_players, cookieclicker_shops et cookieclicker_migrations (repères, non lus).
  */
 public final class Database implements AutoCloseable {
     public static final String PLAYERS = "cookieclicker_players";
@@ -80,23 +79,6 @@ public final class Database implements AutoCloseable {
             statement.executeUpdate("CREATE TABLE IF NOT EXISTS " + SHOPS + "(UUID VARCHAR(64) NOT NULL, SHOP_ID VARCHAR(64) NOT NULL,"
                     + " ID INTEGER NOT NULL, ITEMS_PURCHASED BIGINT NOT NULL, PRIMARY KEY (UUID, SHOP_ID, ID))");
             statement.executeUpdate("CREATE TABLE IF NOT EXISTS " + MIGRATIONS + "(NAME VARCHAR(64) NOT NULL PRIMARY KEY)");
-        }
-    }
-
-    public boolean hasMarker(String marker) throws SQLException {
-        try (Connection connection = connection(); PreparedStatement statement = connection.prepareStatement("SELECT 1 FROM " + MIGRATIONS + " WHERE NAME = ?")) {
-            statement.setString(1, marker);
-            try (ResultSet rows = statement.executeQuery()) {
-                return rows.next();
-            }
-        }
-    }
-
-    public void addMarker(String marker) throws SQLException {
-        try (Connection connection = connection();
-             PreparedStatement statement = connection.prepareStatement((sqlite ? "INSERT OR IGNORE INTO " : "INSERT IGNORE INTO ") + MIGRATIONS + "(NAME) VALUES (?)")) {
-            statement.setString(1, marker);
-            statement.executeUpdate();
         }
     }
 

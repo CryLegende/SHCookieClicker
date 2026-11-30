@@ -24,14 +24,13 @@ import java.util.logging.Logger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Sur la copie d'une vraie base (-Dcookieclicker.db=chemin, jamais versionnée) : reprise de la boutique 4.8,
- * lecture complète, puis tout réécrit dans une base neuve et comparé ligne à ligne avec l'originale.
+ * Sur la copie d'une vraie base (-Dcookieclicker.db=chemin, jamais versionnée) : lecture complète, puis tout réécrit dans une base neuve et comparé ligne à ligne avec l'originale.
  */
 class ServerDatabaseTest {
     private static final Logger LOGGER = Logger.getLogger("test");
 
     @Test
-    void migrationLoadAndRoundTrip() throws Exception {
+    void loadAndRoundTrip() throws Exception {
         String source = System.getProperty("cookieclicker.db");
         Assumptions.assumeTrue(source != null && new File(source).isFile(), "pas de base fournie (-Dcookieclicker.db)");
         Path work = Files.createTempDirectory("shcc");
@@ -40,15 +39,6 @@ class ServerDatabaseTest {
 
         try (Database database = Database.sqlite(copy, LOGGER)) {
             database.createSchema();
-            LegacyShopMigration.Result migrated;
-            try (Connection connection = database.connection()) {
-                migrated = LegacyShopMigration.run(connection, LOGGER);
-            }
-            System.out.println("Reprise 4.8 : " + (migrated == null ? "déjà faite" : migrated));
-            try (Connection connection = database.connection()) {
-                LegacyShopMigration.Result again = LegacyShopMigration.run(connection, LOGGER);
-                assertEquals(null, again, "la reprise ne se fait qu'une fois");
-            }
 
             ProfileStore store = new ProfileStore(profile -> {
             });

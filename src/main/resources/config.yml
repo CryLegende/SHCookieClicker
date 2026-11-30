@@ -164,7 +164,7 @@ cookie-mobile:
   masquer-joueurs-rayon: 12
 
 # Évènements, en plus du cookie doré et de l'explosion. Rien ne se lance pendant le cookie mobile (tournoi), ni
-# eux ni le cookie doré et l'explosion. actif: false : seulement le cookie doré et l'explosion, comme avant.
+# eux ni le cookie doré et l'explosion. actif: false : seulement le cookie doré et l'explosion.
 evenements:
   actif: true
   # Série : des clics qui comptent à moins de « pause-max-secondes » l'un de l'autre, affichée dans la barre

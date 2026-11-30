@@ -2,7 +2,6 @@ package org.Cry_Legende.sHCookieClicker.network;
 
 import org.Cry_Legende.sHCookieClicker.SHCookieClicker;
 import org.Cry_Legende.sHCookieClicker.data.Database;
-import org.Cry_Legende.sHCookieClicker.data.LegacyShopMigration;
 
 import java.io.File;
 import java.sql.Connection;
@@ -13,7 +12,7 @@ import java.util.logging.Level;
 
 /**
  * /shcookieclicker import : copie les joueurs et leurs achats du fichier SQLite du serveur dans la base du réseau,
- * sans toucher aux joueurs qui y sont déjà. La boutique de la 4.8 du fichier est d'abord reprise si besoin.
+ * sans toucher aux joueurs qui y sont déjà.
  */
 public final class NetworkImport {
 
@@ -35,7 +34,6 @@ public final class NetworkImport {
         int imported = 0;
         int present = 0;
         try (Connection from = sqlite.connection(); Connection to = plugin.database().connection()) {
-            LegacyShopMigration.run(from, plugin.getLogger());
             try (PreparedStatement select = from.prepareStatement("SELECT UUID, NAME, COOKIES, PER_CLICK, CLICKER_CLICKS, BLOCK_DESIGN, PARTICLE_DESIGN, MENU_DESIGN FROM " + Database.PLAYERS);
                  PreparedStatement insert = to.prepareStatement("INSERT IGNORE INTO " + Database.PLAYERS
                          + " (UUID, NAME, COOKIES, PER_CLICK, CLICKER_CLICKS, BLOCK_DESIGN, PARTICLE_DESIGN, MENU_DESIGN) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");

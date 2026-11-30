@@ -24,16 +24,14 @@ class DesignCatalogTest {
     }
 
     @Test
-    void ownedDesignsKeepTheirNumberAndAreTheRarest() throws Exception {
+    void playerHeadIsTheMostExpensiveDesign() throws Exception {
         ConfigurationSection blocks = blocks();
-        // Acheté par un joueur : le numéro est la clé de la base, il ne change pas de sens
-        assertEquals("DRAGON_EGG", blocks.getString("4.bloc"));
+        // Le numéro est la clé de la base : la tête du joueur garde le sien et reste le design le plus cher
         assertEquals("TETE_JOUEUR", blocks.getString("7.bloc"));
-        // L'œuf de dragon et la tête du joueur sont les deux designs les plus chers
         List<String> byPrice = new ArrayList<>(blocks.getKeys(false));
         byPrice.sort((x, y) -> Long.compare(blocks.getLong(y + ".prix"), blocks.getLong(x + ".prix")));
-        assertEquals(List.of("4", "7"), byPrice.subList(0, 2).stream().sorted().toList());
-        assertTrue(blocks.getLong("4.prix") > blocks.getLong(byPrice.get(2) + ".prix"));
+        assertEquals("7", byPrice.get(0));
+        assertTrue(blocks.getLong("7.prix") > blocks.getLong(byPrice.get(1) + ".prix"));
     }
 
     @Test

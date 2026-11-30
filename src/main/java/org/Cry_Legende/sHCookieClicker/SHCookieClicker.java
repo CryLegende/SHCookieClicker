@@ -3,13 +3,10 @@ package org.Cry_Legende.sHCookieClicker;
 import org.Cry_Legende.sHCookieClicker.command.AdminCommand;
 import org.Cry_Legende.sHCookieClicker.command.StatsCommand;
 import org.Cry_Legende.sHCookieClicker.config.ConfigFiles;
-import org.Cry_Legende.sHCookieClicker.config.LegacyFiles;
 import org.Cry_Legende.sHCookieClicker.config.MenuLayout;
 import org.Cry_Legende.sHCookieClicker.config.Messages;
 import org.Cry_Legende.sHCookieClicker.config.Settings;
 import org.Cry_Legende.sHCookieClicker.data.Database;
-import org.Cry_Legende.sHCookieClicker.data.LegacyShopMigration;
-import org.Cry_Legende.sHCookieClicker.data.Profile;
 import org.Cry_Legende.sHCookieClicker.data.ProfileStore;
 import org.Cry_Legende.sHCookieClicker.data.Ranking;
 import org.Cry_Legende.sHCookieClicker.data.Saver;
@@ -38,15 +35,12 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
 import java.io.IOException;
-import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 
 public final class SHCookieClicker extends JavaPlugin {
-    private static final String FIRST_BOOT_MARKER = "sh-2.0";
-
     private Thread mainThread;
     private volatile Settings settings;
     private volatile Messages messages;
@@ -73,7 +67,6 @@ public final class SHCookieClicker extends JavaPlugin {
     public void onEnable() {
         mainThread = Thread.currentThread();
         getDataFolder().mkdirs();
-        convertLegacyFiles();
         List<String> errors = loadConfiguration(true);
         errors.forEach(error -> getLogger().severe(error));
 
@@ -154,16 +147,6 @@ public final class SHCookieClicker extends JavaPlugin {
     }
 
     // ---- démarrage
-
-    private void convertLegacyFiles() {
-        try {
-            List<String> done = LegacyFiles.migrate(getDataFolder(), ConfigFiles.jarText(this, "config.yml"),
-                    ConfigFiles.jarText(this, "messages.yml"), ConfigFiles.jarText(this, "menus.yml"));
-            done.forEach(line -> getLogger().info("Passage à la 2.0 : " + line + "."));
-        } catch (IOException | InvalidConfigurationException exception) {
-            getLogger().log(Level.SEVERE, "Passage des fichiers de la 1.x impossible, ceux du jar s'appliquent", exception);
-        }
-    }
 
     /**
      * Lit config.yml, messages.yml, menus.yml et locations.yml. Au démarrage, un fichier illisible est remplacé par
@@ -250,27 +233,10 @@ public final class SHCookieClicker extends JavaPlugin {
                 // Base du réseau dont l'utilisateur n'a que les droits de lecture et d'écriture : tables créées à la main (sql/schema.sql)
                 getLogger().warning("Tables non créées (" + exception.getMessage() + ") : elles doivent déjà exister.");
             }
-            if (database.isSqlite()) {
-                migrateLegacyShop(database);
-            }
-            boolean firstBoot;
-            try {
-                firstBoot = !database.hasMarker(FIRST_BOOT_MARKER);
-                if (firstBoot) {
-                    database.addMarker(FIRST_BOOT_MARKER);
-                }
-            } catch (SQLException exception) {
-                firstBoot = false;
-            }
             Database.LoadResult result = database.loadAll(profiles);
             long millis = (System.nanoTime() - start) / 1_000_000;
             String summary = Numbers.group(result.players(), " ") + " joueurs, " + Numbers.group(result.purchaseRows(), " ")
                     + " achats (" + Numbers.group(result.playersWithPurchases(), " ") + " joueurs)";
-            if (firstBoot) {
-                getLogger().info("Passage à la 2.0 : base " + (network != null ? "du réseau" : database.isSqlite() ? "cookieclicker.db" : "MySQL")
-                        + " reprise telle quelle (mêmes tables, mêmes colonnes) : " + summary + ", cookies "
-                        + Numbers.group(totalCookies(), " ") + ", lignes illisibles " + result.skipped() + ".");
-            }
             getLogger().info("Progressions chargées en " + millis + " ms : " + summary + ".");
             return true;
         } catch (SQLException | RuntimeException exception) {
@@ -279,24 +245,6 @@ public final class SHCookieClicker extends JavaPlugin {
             database = null;
             return false;
         }
-    }
-
-    private void migrateLegacyShop(Database sqlite) throws SQLException {
-        try (Connection connection = sqlite.connection()) {
-            LegacyShopMigration.Result result = LegacyShopMigration.run(connection, getLogger());
-            if (result != null) {
-                getLogger().info("Boutique de CookieClicker 4.8 reprise : " + result.purchaseRows() + " achats de " + result.players()
-                        + " joueurs, " + result.menuDesigns() + " fonds de menu (gardés en base, plus utilisés), " + result.unreadable() + " prix illisibles.");
-            }
-        }
-    }
-
-    private long totalCookies() {
-        long total = 0;
-        for (Profile profile : profiles.all()) {
-            total = Numbers.add(total, profile.cookies());
-        }
-        return total;
     }
 
     private void registerCommands() {
