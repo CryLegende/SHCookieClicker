@@ -15,8 +15,6 @@ softdepend:
 commands:
   shcookieclicker:
     description: Administration du Cookie Clicker
-    aliases:
-      - cookieclicker
     usage: /shcookieclicker
   cookies:
     description: Vos statistiques du Cookie Clicker, ou celles d'un autre joueur

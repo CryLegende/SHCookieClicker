@@ -27,7 +27,6 @@
 #                                          off : arrêt. Il ne survit pas à un rechargement du plugin.
 #    /shcookieclicker import               Mode réseau : copie la progression du fichier SQLite
 #                                          dans la base du réseau, sans rien écraser.
-#    L'ancien nom /cookieclicker reste accepté (alias de /shcookieclicker).
 #
 #  Permissions :
 #    shcookieclicker.use             /cookies (tout le monde)

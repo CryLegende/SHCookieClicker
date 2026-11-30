@@ -31,7 +31,7 @@ import java.util.function.Consumer;
 import java.util.logging.Level;
 
 /**
- * /shcookieclicker (ancien nom /cookieclicker) : administration. Chaque sous-commande a sa permission
+ * /shcookieclicker : administration. Chaque sous-commande a sa permission
  * shcookieclicker.admin.<nom> ; toutes marchent depuis la console sauf set. Une commande arrivée du fil d'un
  * monde s'exécute au tick suivant, sur le fil principal.
  */
