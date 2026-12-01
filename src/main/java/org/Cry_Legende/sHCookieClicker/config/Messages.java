@@ -23,6 +23,11 @@ public final class Messages {
         return text == null ? "" : Text.fill(text, pairs);
     }
 
+    /** Place au classement écrite pour {place} (menus, /cookies), ou le texte d'un joueur sans place. */
+    public String place(int place, String number) {
+        return place > 0 ? raw("classement.place", "place", number) : raw("classement.sans-place");
+    }
+
     public List<String> lines(String key, String... pairs) {
         return Text.fill(file.getStringList(key), pairs);
     }

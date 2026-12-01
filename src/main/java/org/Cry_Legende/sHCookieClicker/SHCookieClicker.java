@@ -161,7 +161,9 @@ public final class SHCookieClicker extends JavaPlugin {
         MenuLayout newMenus = null;
         Clickers newClickers = null;
         try {
-            ConfigFiles.Loaded config = ConfigFiles.load(this, "config.yml");
+            // Boutiques et designs : les articles du jar ne sont que des exemples, jamais recopiés
+            ConfigFiles.Loaded config = ConfigFiles.load(this, "config.yml",
+                    "boutique.ameliorations", "boutique.vipelite", "designs.blocs", "designs.effets");
             newSettings = Settings.parse(config.file(), config.jar());
         } catch (IOException | InvalidConfigurationException exception) {
             errors.add("config.yml\n" + exception.getMessage());

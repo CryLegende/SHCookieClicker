@@ -96,8 +96,10 @@ public final class AdminCommand implements TabExecutor {
         }
     }
 
-    private void syntax(CommandSender sender, String syntax) {
-        plugin.messages().send(sender, "commande.syntaxe", "syntaxe", syntax);
+    /** Forme attendue d'une sous-commande (commande.formes de messages.yml). */
+    private void syntax(CommandSender sender, String subcommand) {
+        Messages messages = plugin.messages();
+        messages.send(sender, "commande.syntaxe", "syntaxe", messages.raw("commande.formes." + subcommand));
     }
 
     // ---- reload
@@ -152,7 +154,7 @@ public final class AdminCommand implements TabExecutor {
 
     private void set(CommandSender sender, String[] args) {
         if (args.length != 3 || !args[1].equalsIgnoreCase("clicker")) {
-            syntax(sender, "set clicker <numéro>");
+            syntax(sender, "set");
             return;
         }
         if (!(sender instanceof Player player)) {
@@ -169,7 +171,7 @@ public final class AdminCommand implements TabExecutor {
 
     private void remove(CommandSender sender, String[] args) {
         if (args.length != 3 || !args[1].equalsIgnoreCase("clicker")) {
-            syntax(sender, "remove clicker <numéro>");
+            syntax(sender, "remove");
             return;
         }
         Integer number = number(sender, args[2]);
@@ -203,7 +205,7 @@ public final class AdminCommand implements TabExecutor {
 
     private void modify(CommandSender sender, String[] args) {
         if (args.length != 5) {
-            syntax(sender, "modify <joueur> <add|set|remove> <COOKIES|PER_CLICK|CLICKER_CLICKS> <nombre>");
+            syntax(sender, "modify");
             return;
         }
         Profile.Operation operation = switch (args[2].toLowerCase(Locale.ROOT)) {
@@ -213,7 +215,7 @@ public final class AdminCommand implements TabExecutor {
             default -> null;
         };
         if (operation == null) {
-            syntax(sender, "modify <joueur> <add|set|remove> <COOKIES|PER_CLICK|CLICKER_CLICKS> <nombre>");
+            syntax(sender, "modify");
             return;
         }
         Profile.Field field = switch (args[3].toUpperCase(Locale.ROOT).replace("PERCLICK", "PER_CLICK").replace("CLICKERCLICKS", "CLICKER_CLICKS")) {
@@ -248,7 +250,7 @@ public final class AdminCommand implements TabExecutor {
 
     private void reset(CommandSender sender, String[] args) {
         if (args.length != 2) {
-            syntax(sender, "reset <joueur>");
+            syntax(sender, "reset");
             return;
         }
         if (plugin.network() != null && plugin.network().forward(sender, args, 1)) {
@@ -309,7 +311,7 @@ public final class AdminCommand implements TabExecutor {
     private void moving(CommandSender sender, String[] args) {
         Messages messages = plugin.messages();
         if (args.length < 2) {
-            syntax(sender, "moving <secondes|off>");
+            syntax(sender, "moving");
             return;
         }
         if (args[1].equalsIgnoreCase("off")) {

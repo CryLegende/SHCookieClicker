@@ -32,8 +32,13 @@ public final class Clickers {
         }
 
         public long key() {
-            return Block.getBlockKey(x, y, z);
+            return blockKey(x, y, z);
         }
+    }
+
+    /** Position d'un bloc en un seul nombre (clé de recherche en mémoire, jamais écrite). */
+    static long blockKey(int x, int y, int z) {
+        return ((long) x & 0x7FFFFFF) | (((long) z & 0x7FFFFFF) << 27) | ((long) y << 54);
     }
 
     private final List<Spot> spots;
@@ -93,7 +98,7 @@ public final class Clickers {
 
     public boolean isClicker(Block block) {
         Set<Long> keys = blocks.get(block.getWorld().getName());
-        return keys != null && keys.contains(block.getBlockKey());
+        return keys != null && keys.contains(blockKey(block.getX(), block.getY(), block.getZ()));
     }
 
     public boolean hasClickers(World world) {

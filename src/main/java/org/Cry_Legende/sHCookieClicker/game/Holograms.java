@@ -73,7 +73,7 @@ public final class Holograms {
             if (world == null || !world.isChunkLoaded(spot.x() >> 4, spot.z() >> 4)) {
                 continue;
             }
-            Location at = new Location(world, spot.x() + 0.5, spot.y() + 1.6, spot.z() + 0.5);
+            Location at = new Location(world, spot.x() + 0.5, spot.y() + plugin.settings().clickerHologramHeight, spot.z() + 0.5);
             clickerTexts.put(spot, world.spawn(at, TextDisplay.class, created -> {
                 created.setPersistent(false);
                 created.setBillboard(Display.Billboard.CENTER);

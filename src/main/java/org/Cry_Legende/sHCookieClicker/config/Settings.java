@@ -1,18 +1,20 @@
 package org.Cry_Legende.sHCookieClicker.config;
 
+import org.Cry_Legende.sHCookieClicker.NomsJeu;
 import org.Cry_Legende.sHCookieClicker.data.ShopKind;
 import org.Cry_Legende.sHCookieClicker.game.Animation;
+import net.kyori.adventure.title.Title;
 import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /** config.yml, lu une fois par chargement : rien n'y est relu pendant le jeu. */
@@ -31,19 +33,29 @@ public final class Settings {
     public final int goldenChance;
     public final long goldenMillis;
     public final long goldenMultiplier;
+    /** La barre qui scintille n'est envoyée qu'à moins de cette distance d'un clicker, en blocs. */
+    public final double goldenBarDistance;
 
     public final int explosionChance;
     public final int explosionCookies;
     public final int explosionSeconds;
     public final long explosionMultiplier;
+    public final Material explosionItem;
+    public final int explosionPickupTicks;
 
     public final int rankingSeconds;
     public final boolean clickerHologram;
+    /** Hauteur du texte au-dessus du bloc du clicker, en blocs. */
+    public final double clickerHologramHeight;
     public final boolean gainHolograms;
     public final Appearance appearance;
     public final MovingCookie movingCookie;
     public final EventSettings events;
     public final String thousandsSeparator;
+    /** Titres du cookie doré et de l'explosion. */
+    public final Title.Times titleTimes;
+    /** Titres des évènements. */
+    public final Title.Times eventTitleTimes;
     public final SoundSet sounds;
 
     private final Map<Integer, Upgrade> upgrades;
@@ -78,19 +90,31 @@ public final class Settings {
         goldenChance = Math.max(1, file.getInt("cookie-dore.chance", 5000));
         goldenMillis = Math.max(1, file.getLong("cookie-dore.duree-secondes", 60)) * 1000L;
         goldenMultiplier = Math.max(1, file.getLong("cookie-dore.multiplicateur", 2));
+        goldenBarDistance = Math.max(0, file.getDouble("cookie-dore.barre-distance", 5));
 
         explosionChance = Math.max(1, file.getInt("explosion.chance", 2500));
         explosionCookies = Math.max(1, Math.min(200, file.getInt("explosion.cookies", 20)));
         explosionSeconds = Math.max(1, file.getInt("explosion.duree-secondes", 30));
         explosionMultiplier = Math.max(0, file.getLong("explosion.multiplicateur", 10));
+        String itemName = file.getString("explosion.objet", "COOKIE");
+        Material item = material(itemName, Material.COOKIE, "explosion.objet", warn);
+        if (!item.isItem() || item.isAir()) {
+            warn.add("explosion.objet : « " + itemName + " » n'est pas un objet");
+            item = Material.COOKIE;
+        }
+        explosionItem = item;
+        explosionPickupTicks = Math.max(0, file.getInt("explosion.ramassage-ticks", 30));
 
         rankingSeconds = Math.max(5, file.getInt("classement.rafraichissement-secondes", 30));
         clickerHologram = file.getBoolean("hologrammes.clicker", false);
+        clickerHologramHeight = file.getDouble("hologrammes.clicker-hauteur", 1.6);
         gainHolograms = file.getBoolean("hologrammes.gains", true);
         appearance = Appearance.parse(file.getConfigurationSection("apparence"), warn);
         movingCookie = MovingCookie.parse(file.getConfigurationSection("cookie-mobile"));
-        events = EventSettings.parse(file.getConfigurationSection("evenements"));
+        events = EventSettings.parse(file.getConfigurationSection("evenements"), warn);
         thousandsSeparator = file.getString("affichage.separateur-milliers", " ");
+        titleTimes = titleTimes(file, "affichage.titres", 1000, 2000, 1000);
+        eventTitleTimes = titleTimes(file, "affichage.titres-evenements", 250, 1500, 500);
         sounds = SoundSet.parse(file.getConfigurationSection("sons"), jar.getConfigurationSection("sons"), warn);
 
         upgrades = upgrades(section(file, jar, "boutique.ameliorations"), "boutique.ameliorations", warn);
@@ -110,6 +134,14 @@ public final class Settings {
 
     public static Settings parse(YamlConfiguration file, YamlConfiguration jar) {
         return new Settings(file, jar);
+    }
+
+    /** Durées d'un titre (apparition, affichage, disparition), en millisecondes dans le fichier. */
+    private static Title.Times titleTimes(YamlConfiguration file, String path, long fadeIn, long stay, long fadeOut) {
+        return Title.Times.times(
+                Duration.ofMillis(Math.max(0, file.getLong(path + ".apparition-ms", fadeIn))),
+                Duration.ofMillis(Math.max(0, file.getLong(path + ".affichage-ms", stay))),
+                Duration.ofMillis(Math.max(0, file.getLong(path + ".disparition-ms", fadeOut))));
     }
 
     // Une boutique écrite dans le fichier du serveur remplace entièrement celle du jar : un article retiré ne revient pas.
@@ -216,16 +248,17 @@ public final class Settings {
 
     // Particules envoyées sans donnée, ou avec une donnée que l'effet sait fournir (couleur, puissance)
     private static Particle particle(String name, String path, List<String> warn) {
-        try {
-            Particle particle = Particle.valueOf(name.trim().toUpperCase(Locale.ROOT));
-            Class<?> data = particle.getDataType();
-            if (data == Void.class || data == Float.class || data == Color.class || data == Particle.DustOptions.class) {
-                return particle;
-            }
-            warn.add(path + " : la particule « " + name + " » demande une donnée, CLOUD à la place");
-        } catch (IllegalArgumentException | NullPointerException exception) {
+        // Identifiant du jeu (minecraft:dust, dust) ou ancien nom (DUST) ; un nom inconnu ne fait rien planter
+        Particle particle = NomsJeu.particule(name, null, path);
+        if (particle == null) {
             warn.add(path + " : particule « " + name + " » inconnue, CLOUD à la place");
+            return Particle.CLOUD;
         }
+        Class<?> data = particle.getDataType();
+        if (data == Void.class || data == Float.class || data == Color.class || data == Particle.DustOptions.class) {
+            return particle;
+        }
+        warn.add(path + " : la particule « " + name + " » demande une donnée, CLOUD à la place");
         return Particle.CLOUD;
     }
 

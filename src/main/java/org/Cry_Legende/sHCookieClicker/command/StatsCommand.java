@@ -89,7 +89,7 @@ public final class StatsCommand implements TabExecutor {
         int place = plugin.ranking().place(uuid);
         plugin.messages().sendLines(sender, "stats",
                 "joueur", name,
-                "place", place > 0 ? "#" + plugin.number(place) : "-",
+                "place", plugin.messages().place(place, plugin.number(place)),
                 "cookies", plugin.number(profile == null ? 0 : profile.cookies()),
                 "par-clic", plugin.number(profile == null ? 1 : profile.perClick()),
                 "clics", plugin.number(profile == null ? 0 : profile.clickerClicks()));

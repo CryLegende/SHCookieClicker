@@ -88,6 +88,8 @@ cookie-dore:
   duree-secondes: 60
   # Les clics rapportent les cookies par clic multipliés par ce nombre.
   multiplicateur: 2
+  # La barre d'action qui scintille n'est envoyée qu'aux joueurs à moins de ce nombre de blocs d'un clicker.
+  barre-distance: 5
 
 explosion:
   # Un clic sur « chance » lance une explosion de cookies.
@@ -97,6 +99,10 @@ explosion:
   duree-secondes: 30
   # Un cookie ramassé rapporte les cookies par clic multipliés par ce nombre.
   multiplicateur: 10
+  # Objet qui jaillit du clicker.
+  objet: COOKIE
+  # Délai avant de pouvoir ramasser un cookie, en ticks (20 ticks = 1 seconde).
+  ramassage-ticks: 30
 
 classement:
   # Recalcul de %cookieclicker_place%, en secondes (seulement si des cookies ont changé).
@@ -105,6 +111,8 @@ classement:
 hologrammes:
   # Texte au-dessus de chaque clicker, le même pour tous (lignes : hologramme-clicker dans messages.yml).
   clicker: false
+  # Hauteur de ce texte au-dessus du bloc du clicker, en blocs.
+  clicker-hauteur: 1.6
   # Gain qui s'élève au-dessus d'un cookie ramassé pendant une explosion.
   gains: true
 
@@ -167,13 +175,15 @@ cookie-mobile:
 evenements:
   actif: true
   # Série : des clics qui comptent à moins de « pause-max-secondes » l'un de l'autre, affichée dans la barre
-  # d'action à partir de 10. Tous les « palier » clics de série : cookies par clic × bonus × numéro du palier
-  # (au plus palier-max). Un clic refusé (trop rapide, immobile) arrête la série.
+  # d'action à partir de « affichage-min ». Tous les « palier » clics de série : cookies par clic × bonus × numéro
+  # du palier (au plus palier-max). Un clic refusé (trop rapide, immobile) arrête la série.
   serie:
     pause-max-secondes: 1.5
     palier: 100
     bonus: 3
     palier-max: 5
+    # La série s'affiche dans la barre d'action à partir de ce nombre de clics.
+    affichage-min: 10
   # Cookie bonus : un petit cookie doré apparaît quelques secondes près du clicker, à portée de clic, vu du seul
   # joueur. Le toucher (clic gauche ou droit) rapporte les cookies par clic × un multiplicateur tiré au sort selon
   # les poids. Les deux derniers gains de la liste ont un titre (le dernier : jackpot).
@@ -187,6 +197,8 @@ evenements:
     distance-min: 1.2
     distance-max: 2.2
     taille: 0.6
+    # Couleur du contour lumineux du cookie bonus, '#RRGGBB'.
+    contour: '#FFAA00'
     gains:
       - poids: 55
         multiplicateur: 10
@@ -212,16 +224,41 @@ evenements:
     duree-secondes: 8
     multiplicateur: 100
     taille: 1.8
-  # Fournée commune : les clics qui comptent de tous les joueurs remplissent une jauge (barre de boss, montrée à qui
-  # a cliqué depuis moins de 30 s). Pleine : le cookie doré pendant « duree-secondes » pour chaque joueur qui a
-  # cliqué dans la dernière minute. 0 : pas de fournée.
+    # Défi « raté de peu » (rate-de-peu dans messages.yml) à partir de cette part des clics demandés (0.75 : les
+    # trois quarts).
+    rate-de-peu: 0.75
+    # Barre de boss du défi : couleur (pink, blue, red, green, yellow, purple, white) et style (progress,
+    # notched_6, notched_10, notched_12, notched_20).
+    barre-couleur: yellow
+    barre-style: progress
+  # Fournée commune : les clics qui comptent de tous les joueurs remplissent une jauge (barre de boss). Pleine : le
+  # cookie doré pendant « duree-secondes » pour chaque joueur qui a cliqué récemment. 0 : pas de fournée.
   fournee:
     objectif: 2500
     duree-secondes: 20
+    # La jauge est montrée aux joueurs qui ont cliqué depuis moins de ce délai, en secondes, et qui se tiennent
+    # à moins de « barre-distance » blocs d'un clicker.
+    barre-secondes: 30
+    barre-distance: 16
+    # Le cookie doré va à chaque joueur qui a cliqué depuis moins de ce délai, en secondes.
+    joueurs-actifs-secondes: 60
+    # Couleur et style de la jauge (mêmes noms que pour le cookie géant).
+    barre-couleur: yellow
+    barre-style: notched_10
 
 affichage:
   # Séparateur des milliers dans les textes du plugin (1 234 567). Les placeholders gardent la virgule.
   separateur-milliers: ' '
+  # Titres du cookie doré et de l'explosion : apparition, affichage et disparition, en millisecondes.
+  titres:
+    apparition-ms: 1000
+    affichage-ms: 2000
+    disparition-ms: 1000
+  # Titres des évènements (frénésie, cookie géant, cookie bonus, fournée), en millisecondes.
+  titres-evenements:
+    apparition-ms: 250
+    affichage-ms: 1500
+    disparition-ms: 500
 
 boutique:
   ameliorations:

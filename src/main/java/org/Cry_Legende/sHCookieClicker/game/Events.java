@@ -12,7 +12,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
-import java.time.Duration;
 import java.util.Iterator;
 import java.util.Set;
 import java.util.UUID;
@@ -34,17 +33,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * Rien ne se lance pendant le cookie mobile (tournoi) : le cookie qui bouge est déjà l'évènement.
  */
 public final class Events {
-    private static final Title.Times TITLE_TIMES = Title.Times.times(Duration.ofMillis(250), Duration.ofMillis(1500), Duration.ofMillis(500));
     private static final long HOLD_MILLIS = 1500;
-    /** Série affichée dans la barre d'action à partir de ce nombre de clics. */
-    private static final int STREAK_SHOWN = 10;
-    /** Fournée : la jauge est montrée à qui a cliqué il y a moins de 30 s et se tient près d'un clicker. */
-    private static final long BATCH_BAR_MILLIS = 30_000;
-    private static final double BATCH_BAR_DISTANCE = 16;
-    /** Fournée : le cookie doré va à qui a cliqué dans la dernière minute. */
-    private static final long BATCH_COOK_MILLIS = 60_000;
-    /** Cookie géant raté de peu : au moins les trois quarts des clics. */
-    private static final double NEAR_MISS = 0.75;
 
     private final SHCookieClicker plugin;
     private long batchCount;
@@ -201,7 +190,7 @@ public final class Events {
     private void startGiant(Player player, Session session, Clickers.Spot spot, long now) {
         EventSettings.Giant settings = settings().giant();
         Giant giant = new Giant(spot, settings.clicks(), now + settings.millis(),
-                BossBar.bossBar(net.kyori.adventure.text.Component.empty(), 0, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS));
+                BossBar.bossBar(net.kyori.adventure.text.Component.empty(), 0, settings.barColor(), settings.barOverlay()));
         session.giant = giant;
         started(session);
         updateGiantBar(giant, now);
@@ -241,7 +230,7 @@ public final class Events {
             plugin.display().pop(player, giant.spot);
             return;
         }
-        String key = giant.done >= giant.needed * NEAR_MISS ? "cookie-geant.rate-de-peu" : "cookie-geant.rate";
+        String key = giant.done >= giant.needed * settings().giant().nearMiss() ? "cookie-geant.rate-de-peu" : "cookie-geant.rate";
         hold(player, session, messages.raw(key, "fait", String.valueOf(giant.done), "clics", String.valueOf(giant.needed)), now);
         plugin.settings().sounds.play(player, SoundSet.Action.COOKIE_GEANT_RATE);
     }
@@ -287,7 +276,7 @@ public final class Events {
         String multiplier = String.valueOf(plugin.settings().goldenMultiplier);
         String seconds = String.valueOf(batch.millis() / 1000);
         for (Session session : plugin.sessions().all()) {
-            if (now - session.lastClickAt > BATCH_COOK_MILLIS) {
+            if (now - session.lastClickAt > batch.activeMillis()) {
                 continue;
             }
             Player player = Bukkit.getPlayer(session.uuid());
@@ -304,7 +293,10 @@ public final class Events {
     }
 
     private void updateBatchBar() {
-        long goal = settings().batch().goal();
+        EventSettings.Batch batch = settings().batch();
+        long goal = batch.goal();
+        batchBar.color(batch.barColor());
+        batchBar.overlay(batch.barOverlay());
         batchBar.name(Text.of(plugin.messages().raw("fournee.barre", "fait", plugin.number(batchCount), "objectif", plugin.number(goal))));
         batchBar.progress(goal <= 0 ? 0 : Math.min(1f, (float) batchCount / goal));
     }
@@ -337,6 +329,7 @@ public final class Events {
     }
 
     private void showBatchBar(boolean live, long now) {
+        EventSettings.Batch batch = settings().batch();
         if (live) {
             updateBatchBar();
         }
@@ -345,8 +338,8 @@ public final class Events {
             if (player == null) {
                 continue;
             }
-            boolean wanted = live && now - session.lastClickAt <= BATCH_BAR_MILLIS
-                    && plugin.clickers().near(player.getLocation(), BATCH_BAR_DISTANCE);
+            boolean wanted = live && now - session.lastClickAt <= batch.barMillis()
+                    && plugin.clickers().near(player.getLocation(), batch.barDistance());
             if (wanted && batchViewers.add(session.uuid())) {
                 player.showBossBar(batchBar);
             } else if (!wanted && batchViewers.remove(session.uuid())) {
@@ -430,15 +423,15 @@ public final class Events {
         player.sendActionBar(Text.of(text));
     }
 
-    private static void title(Player player, String title, String subtitle) {
+    private void title(Player player, String title, String subtitle) {
         if (title.isEmpty() && subtitle.isEmpty()) {
             return;
         }
-        player.showTitle(Title.title(Text.of(title), Text.of(subtitle), TITLE_TIMES));
+        player.showTitle(Title.title(Text.of(title), Text.of(subtitle), plugin.settings().eventTitleTimes));
     }
 
     /** Série en cours à afficher dans la barre d'action, ou 0. */
     int shownStreak(Session session) {
-        return settings().enabled() && session.streak >= STREAK_SHOWN ? session.streak : 0;
+        return settings().enabled() && session.streak >= settings().streak().shownFrom() ? session.streak : 0;
     }
 }

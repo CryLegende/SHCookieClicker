@@ -2,9 +2,9 @@ package org.Cry_Legende.sHCookieClicker.config;
 
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.Cry_Legende.sHCookieClicker.FichierConfig;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -34,16 +34,21 @@ public final class ConfigFiles {
         return jar;
     }
 
-    /** Lit un fichier (créé depuis le jar s'il manque). Une erreur de syntaxe remonte telle quelle. */
-    public static Loaded load(JavaPlugin plugin, String name) throws IOException, InvalidConfigurationException {
-        File file = new File(plugin.getDataFolder(), name);
-        if (!file.exists()) {
-            plugin.saveResource(name, false);
+    /**
+     * Lit un fichier (créé depuis le jar s'il manque) et y ajoute les options nouvelles du jar, sans rien recopier
+     * dans les sections de contenu ({@code contenus}). Une erreur de syntaxe remonte telle quelle.
+     */
+    public static Loaded load(JavaPlugin plugin, String name, String... contenus) throws IOException, InvalidConfigurationException {
+        YamlConfiguration config;
+        try {
+            config = FichierConfig.charger(plugin, name, contenus);
+        } catch (InvalidConfigurationException exception) {
+            // Le message du rechargement nomme déjà le fichier à part
+            String message = exception.getMessage();
+            String prefix = name + " : ";
+            throw new InvalidConfigurationException(message != null && message.startsWith(prefix) ? message.substring(prefix.length()) : message,
+                    exception.getCause());
         }
-        YamlConfiguration jar = jar(plugin, name);
-        YamlConfiguration config = new YamlConfiguration();
-        config.load(file);
-        config.setDefaults(jar);
-        return new Loaded(config, jar);
+        return new Loaded(config, jar(plugin, name));
     }
 }

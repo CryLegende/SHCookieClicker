@@ -12,8 +12,14 @@ commande:
   inconnue: '&7&l« &f&lSH &8&l» &fCommande inconnue, essayer autre chose.'
   # {commandes} = sous-commandes permises à l'expéditeur.
   utilisation: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shcookieclicker <{commandes}>'
-  # {syntaxe} = forme attendue de la sous-commande.
+  # {syntaxe} = forme attendue de la sous-commande (formes ci-dessous).
   syntaxe: '&7&l« &e&lSH &8&l» &7Syntaxe : &e/shcookieclicker {syntaxe}'
+  formes:
+    set: 'set clicker <numéro>'
+    remove: 'remove clicker <numéro>'
+    modify: 'modify <joueur> <add|set|remove> <COOKIES|PER_CLICK|CLICKER_CLICKS> <nombre>'
+    reset: 'reset <joueur>'
+    moving: 'moving <secondes|off>'
   reservee-joueur: '&7&l« &c&lSH &8&l» &7Cette commande est &créservée aux joueurs&7.'
   joueur-inconnu: '&7&l« &c&lSH &8&l» &7Ce joueur n''a &cjamais joué &7au Cookie Clicker.'
   pas-un-nombre: '&7&l« &c&lSH &8&l» &c{valeur} &7n''est pas un nombre.'
@@ -112,7 +118,7 @@ cookie-geant:
   reussi-titre: '&a&lBRAVO !'
   # {gain}
   reussi-sous-titre: '&7+ &e{gain} ❂'
-  # Raté avec au moins les trois quarts des clics, ou moins : {fait}, {clics}.
+  # Raté avec au moins la part rate-de-peu des clics (config.yml), ou moins : {fait}, {clics}.
   rate-de-peu: '&cRaté de peu &8» &e{fait}&7/&e{clics}'
   rate: '&7Cookie géant raté &8» &e{fait}&7/&e{clics}'
 
@@ -127,6 +133,14 @@ boutique:
   # {manque} = cookies manquants.
   trop-cher: '&7&l« &c&lSH &8&l» &7Il vous manque &c{manque} ❂ &7pour cet achat.'
   vipelite-requis: '&7&l« &c&lSH &8&l» &7Cette boutique est réservée au grade &dVipElite&7.'
+
+# {place} des menus et de /cookies : « place » pour un joueur classé ({place} = son rang), « sans-place » pour
+# un joueur sans cookies. placeholder-vide : ce que rendent les placeholders %cookieclicker_...% sans réponse
+# (joueur sans place, clicker inactif).
+classement:
+  place: '#{place}'
+  sans-place: '-'
+  placeholder-vide: 'N/A'
 
 # /cookies : {joueur}, {place}, {cookies}, {par-clic}, {clics}
 stats:

@@ -131,7 +131,7 @@ public abstract class Menu implements InventoryHolder {
                 "cookies", plugin.number(profile == null ? 0 : profile.cookies()),
                 "par-clic", plugin.number(profile == null ? 1 : profile.perClick()),
                 "clics", plugin.number(profile == null ? 0 : profile.clickerClicks()),
-                "place", place > 0 ? "#" + plugin.number(place) : "-");
+                "place", plugin.messages().place(place, plugin.number(place)));
     }
 
     protected List<String> fill(List<String> lines) {

@@ -16,7 +16,6 @@ import java.util.Locale;
  * n'importe quel fil.
  */
 public final class CookiePlaceholders extends PlaceholderExpansion {
-    private static final String UNKNOWN = "N/A";
     private final SHCookieClicker plugin;
 
     public CookiePlaceholders(SHCookieClicker plugin) {
@@ -45,8 +44,9 @@ public final class CookiePlaceholders extends PlaceholderExpansion {
 
     @Override
     public String onRequest(OfflinePlayer player, @NotNull String params) {
+        String unknown = plugin.messages().raw("classement.placeholder-vide");
         if (player == null || !plugin.isReady()) {
-            return UNKNOWN;
+            return unknown;
         }
         Profile profile = plugin.profiles().get(player.getUniqueId());
         return switch (params.toLowerCase(Locale.ROOT)) {
@@ -55,9 +55,9 @@ public final class CookiePlaceholders extends PlaceholderExpansion {
             case "clickerclicks" -> Numbers.placeholder(profile == null ? 0 : profile.clickerClicks());
             case "place" -> {
                 int place = plugin.ranking().place(player.getUniqueId());
-                yield place > 0 ? Numbers.placeholder(place) : UNKNOWN;
+                yield place > 0 ? Numbers.placeholder(place) : unknown;
             }
-            default -> UNKNOWN;
+            default -> unknown;
         };
     }
 }

@@ -18,7 +18,6 @@ import org.bukkit.entity.Player;
 
 import java.io.File;
 import java.io.IOException;
-import java.time.Duration;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
@@ -29,8 +28,6 @@ import java.util.logging.Level;
  * profil, un son et, au plus toutes les 100 ms, la barre d'action ; la base n'est jamais touchée.
  */
 public final class ClickService {
-    private static final Title.Times TITLE_TIMES = Title.Times.times(Duration.ofSeconds(1), Duration.ofSeconds(2), Duration.ofSeconds(1));
-
     private final SHCookieClicker plugin;
 
     public ClickService(SHCookieClicker plugin) {
@@ -190,7 +187,7 @@ public final class ClickService {
 
     private void title(Player player, String titleKey, String subtitleKey) {
         Messages messages = plugin.messages();
-        player.showTitle(Title.title(Text.of(messages.raw(titleKey)), Text.of(messages.raw(subtitleKey)), TITLE_TIMES));
+        player.showTitle(Title.title(Text.of(messages.raw(titleKey)), Text.of(messages.raw(subtitleKey)), plugin.settings().titleTimes));
     }
 
     /** Clic droit sur la zone de clic d'un clicker : le menu. */

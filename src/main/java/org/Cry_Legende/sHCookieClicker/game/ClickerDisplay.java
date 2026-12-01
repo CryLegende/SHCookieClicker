@@ -71,7 +71,6 @@ public final class ClickerDisplay {
     private static final int BONUS_STEP_TICKS = 4;
     private static final int BONUS_BLINK_TICKS = 20;
     private static final float BONUS_HIT_SIZE = 0.7f;
-    private static final int BONUS_GLOW = 0xFFAA00;
     /** Le cookie bonus apparaît à portée de clic du joueur (yeux → centre), quand une place le permet. */
     private static final double BONUS_REACH = 3.3;
     /** Clic qui traverse un joueur transparent : portée du regard jusqu'à la zone de clic (portée du jeu, 3, et une marge). */
@@ -404,7 +403,7 @@ public final class ClickerDisplay {
         double y = cy + offset.y();
         double z = cz + offset.z();
         ClickerPackets.spawn(player, bonus.entityId, x, y, z, Look.ofHead("defaut:" + look.texture(), Heads.texture(look.texture())),
-                Pose.spin(now, BONUS_TURN_TICKS, bonus.size, 0), BONUS_GLOW);
+                Pose.spin(now, BONUS_TURN_TICKS, bonus.size, 0), settings.glow());
         ClickerPackets.spawnHitbox(player, bonus.hitboxId, x, y - BONUS_HIT_SIZE / 2.0, z, BONUS_HIT_SIZE, BONUS_HIT_SIZE);
         bonus.nextFrame = now + 1;
         view.bonus = bonus;

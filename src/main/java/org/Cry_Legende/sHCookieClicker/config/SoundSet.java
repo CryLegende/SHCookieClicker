@@ -97,13 +97,10 @@ public final class SoundSet {
             return key;
         }
         String flat = key.getKey().replace('.', '_');
-        for (org.bukkit.Sound candidate : Registry.SOUNDS) {
-            NamespacedKey candidateKey = candidate.getKey();
-            if (candidateKey.getKey().replace('.', '_').equals(flat)) {
-                return candidateKey;
-            }
-        }
-        return null;
+        return Registry.SOUNDS.keyStream()
+                .filter(candidate -> candidate.getKey().replace('.', '_').equals(flat))
+                .findFirst()
+                .orElse(null);
     }
 
     public void play(Player player, Action action) {

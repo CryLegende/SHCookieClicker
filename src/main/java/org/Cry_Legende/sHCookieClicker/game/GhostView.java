@@ -19,6 +19,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTe
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.util.TriState;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.potion.PotionEffectType;
@@ -28,7 +29,6 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -49,6 +49,8 @@ final class GhostView {
     /** Métadonnées (26.3) : drapeaux de toute entité. */
     private static final int FLAGS = 0;
     private static final byte INVISIBLE = 0x20;
+    /** Paquet d'équipe sans réglages (ajout ou retrait de joueurs, suppression). */
+    private static final WrapperPlayServerTeams.ScoreBoardTeamInfo NO_INFO = null;
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.MAIN_HAND, EquipmentSlot.OFF_HAND, EquipmentSlot.BOOTS,
             EquipmentSlot.LEGGINGS, EquipmentSlot.CHEST_PLATE, EquipmentSlot.HELMET};
 
@@ -133,7 +135,7 @@ final class GhostView {
         if (create) {
             send(viewer, new WrapperPlayServerTeams(team, WrapperPlayServerTeams.TeamMode.CREATE, info(), names));
         } else if (!names.isEmpty()) {
-            send(viewer, new WrapperPlayServerTeams(team, WrapperPlayServerTeams.TeamMode.ADD_ENTITIES, Optional.empty(), names));
+            send(viewer, new WrapperPlayServerTeams(team, WrapperPlayServerTeams.TeamMode.ADD_ENTITIES, NO_INFO, names));
         }
         List<Equipment> empty = new ArrayList<>(SLOTS.length);
         for (EquipmentSlot slot : SLOTS) {
@@ -164,11 +166,11 @@ final class GhostView {
         }
         if (state.ghosts.isEmpty()) {
             // L'équipe disparaît chez lui : chacun retrouve celle qu'il avait
-            send(viewer, new WrapperPlayServerTeams(team, WrapperPlayServerTeams.TeamMode.REMOVE, Optional.empty(), List.of()));
+            send(viewer, new WrapperPlayServerTeams(team, WrapperPlayServerTeams.TeamMode.REMOVE, NO_INFO, List.of()));
             giveBack(viewer, List.copyOf(state.teamed));
             state.teamed.clear();
         } else if (state.teamed.remove(name)) {
-            send(viewer, new WrapperPlayServerTeams(team, WrapperPlayServerTeams.TeamMode.REMOVE_ENTITIES, Optional.empty(), name));
+            send(viewer, new WrapperPlayServerTeams(team, WrapperPlayServerTeams.TeamMode.REMOVE_ENTITIES, NO_INFO, name));
             giveBack(viewer, List.of(name));
         }
         if (ghost != null && ghost.isOnline() && ghost.getEntityId() == ghostId) {
@@ -183,7 +185,7 @@ final class GhostView {
         if (state == null || viewer == null || !viewer.isOnline()) {
             return;
         }
-        send(viewer, new WrapperPlayServerTeams(team, WrapperPlayServerTeams.TeamMode.REMOVE, Optional.empty(), List.of()));
+        send(viewer, new WrapperPlayServerTeams(team, WrapperPlayServerTeams.TeamMode.REMOVE, NO_INFO, List.of()));
         giveBack(viewer, List.copyOf(state.teamed));
         state.teamed.clear();
         Map<Integer, Player> online = new HashMap<>();
@@ -244,7 +246,7 @@ final class GhostView {
         }
         for (Map.Entry<String, List<String>> entry : byTeam.entrySet()) {
             send(viewer, new WrapperPlayServerTeams(entry.getKey(), WrapperPlayServerTeams.TeamMode.ADD_ENTITIES,
-                    Optional.empty(), entry.getValue()));
+                    NO_INFO, entry.getValue()));
         }
     }
 
@@ -257,7 +259,7 @@ final class GhostView {
     /** Drapeaux de l'entité tels que le serveur les envoie (feu, accroupi, sprint, nage, invisible, contour, élytres). */
     private static byte flags(Player player) {
         int flags = 0;
-        if (player.getFireTicks() > 0 || player.isVisualFire()) {
+        if (player.getFireTicks() > 0 || player.getVisualFire() == TriState.TRUE) {
             flags |= 0x01;
         }
         if (player.isSneaking()) {

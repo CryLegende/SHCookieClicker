@@ -20,7 +20,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class Feedback {
     private static final long BAR_MILLIS = 100;
     private static final long DENY_MILLIS = 250;
-    private static final double GOLDEN_DISTANCE = 5;
 
     private final SHCookieClicker plugin;
     private final Set<Session> pending = ConcurrentHashMap.newKeySet();
@@ -114,7 +113,7 @@ public final class Feedback {
                 iterator.remove();
                 continue;
             }
-            if (session.held(now) || !plugin.clickers().near(player.getLocation(), GOLDEN_DISTANCE)) {
+            if (session.held(now) || !plugin.clickers().near(player.getLocation(), plugin.settings().goldenBarDistance)) {
                 continue;
             }
             player.sendActionBar(Text.of(session.frenzy(now) ? frenzyBar(session, now) : goldenBar(session, now)));

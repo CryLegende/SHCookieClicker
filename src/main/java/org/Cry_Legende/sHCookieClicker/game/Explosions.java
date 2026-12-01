@@ -5,7 +5,6 @@ import org.Cry_Legende.sHCookieClicker.config.Settings;
 import org.Cry_Legende.sHCookieClicker.data.Profile;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
@@ -29,7 +28,6 @@ import java.util.concurrent.atomic.AtomicInteger;
  * disparaissent à la fin de l'explosion. Un cookie ramassé rapporte des cookies au lieu d'aller dans l'inventaire.
  */
 public final class Explosions {
-    private static final int PICKUP_DELAY_TICKS = 30;
     private static final long GLOW_DELAY_TICKS = 20;
 
     private final SHCookieClicker plugin;
@@ -60,7 +58,7 @@ public final class Explosions {
         Location origin = clicker.clone().add(0.5, 1, 0.5);
         ThreadLocalRandom random = ThreadLocalRandom.current();
         for (int index = 0; index < settings.explosionCookies; index++) {
-            ItemStack stack = new ItemStack(Material.COOKIE);
+            ItemStack stack = new ItemStack(settings.explosionItem);
             int number = counter.incrementAndGet();
             stack.editMeta(meta -> meta.getPersistentDataContainer().set(key, PersistentDataType.INTEGER, number));
             Item item = origin.getWorld().dropItemNaturally(origin, stack, dropped -> {
@@ -69,7 +67,7 @@ public final class Explosions {
                 dropped.setOwner(player.getUniqueId());
                 dropped.setCanMobPickup(false);
                 dropped.setInvulnerable(true);
-                dropped.setPickupDelay(PICKUP_DELAY_TICKS);
+                dropped.setPickupDelay(settings.explosionPickupTicks);
             });
             player.showEntity(plugin, item);
             item.setVelocity(new Vector(random.nextDouble(-0.2, 0.2), 1, random.nextDouble(-0.2, 0.2)));
