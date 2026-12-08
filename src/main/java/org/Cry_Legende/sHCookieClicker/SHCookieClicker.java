@@ -117,7 +117,7 @@ public final class SHCookieClicker extends JavaPlugin {
             rankingTask.cancel();
         }
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (player.getOpenInventory().getTopInventory().getHolder() instanceof Menu) {
+            if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu) {
                 player.closeInventory();
             }
         }
@@ -278,7 +278,7 @@ public final class SHCookieClicker extends JavaPlugin {
         }
         if (ready) {
             for (Player player : Bukkit.getOnlinePlayers()) {
-                if (player.getOpenInventory().getTopInventory().getHolder() instanceof Menu) {
+                if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu) {
                     player.closeInventory();
                 }
             }
