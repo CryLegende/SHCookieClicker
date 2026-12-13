@@ -7,8 +7,6 @@ import org.Cry_Legende.sHCookieClicker.config.Messages;
 import org.Cry_Legende.sHCookieClicker.data.Profile;
 import org.Cry_Legende.sHCookieClicker.game.Clickers;
 import org.Cry_Legende.sHCookieClicker.menu.Menu;
-import org.Cry_Legende.sHCookieClicker.network.NetworkImport;
-import org.Cry_Legende.sHCookieClicker.network.NetworkMode;
 import org.Cry_Legende.sHCookieClicker.util.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -36,7 +34,7 @@ import java.util.logging.Level;
  * monde s'exécute au tick suivant, sur le fil principal.
  */
 public final class AdminCommand implements TabExecutor {
-    private static final List<String> SUBCOMMANDS = List.of("reload", "list", "set", "remove", "modify", "reset", "moving", "import");
+    private static final List<String> SUBCOMMANDS = List.of("reload", "list", "set", "remove", "modify", "reset", "moving");
     private static final List<String> OPERATIONS = List.of("add", "set", "remove");
     private static final List<String> FIELDS = List.of("COOKIES", "PER_CLICK", "CLICKER_CLICKS");
 
@@ -90,7 +88,6 @@ public final class AdminCommand implements TabExecutor {
             case "modify" -> modify(sender, args);
             case "reset" -> reset(sender, args);
             case "moving" -> moving(sender, args);
-            case "import" -> importSqlite(sender);
             default -> {
             }
         }
@@ -238,9 +235,6 @@ public final class AdminCommand implements TabExecutor {
             plugin.messages().send(sender, "commande.pas-un-nombre", "valeur", args[4]);
             return;
         }
-        if (plugin.network() != null && plugin.network().forward(sender, args, 1)) {
-            return;
-        }
         withProfile(sender, args[1], profile -> {
             long value = profile.modify(field, operation, amount);
             afterChange(profile);
@@ -251,9 +245,6 @@ public final class AdminCommand implements TabExecutor {
     private void reset(CommandSender sender, String[] args) {
         if (args.length != 2) {
             syntax(sender, "reset");
-            return;
-        }
-        if (plugin.network() != null && plugin.network().forward(sender, args, 1)) {
             return;
         }
         withProfile(sender, args[1], profile -> {
@@ -269,25 +260,10 @@ public final class AdminCommand implements TabExecutor {
 
     /**
      * Profil d'un joueur pour modify et reset (fil principal) : en mémoire, ou créé pour un joueur connecté qui n'a
-     * jamais cliqué. En mode réseau, un joueur connecté nulle part est relu en base d'abord (son profil en mémoire
-     * peut dater d'avant sa dernière partie sur un autre serveur).
+     * jamais cliqué.
      */
     private void withProfile(CommandSender sender, String name, Consumer<Profile> action) {
         Player online = Bukkit.getPlayerExact(name);
-        NetworkMode network = plugin.network();
-        if (network != null && online == null) {
-            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-                Profile fetched = network.fetch(name);
-                plugin.sync(() -> {
-                    if (fetched == null) {
-                        plugin.messages().send(sender, "commande.joueur-inconnu");
-                    } else {
-                        action.accept(fetched);
-                    }
-                });
-            });
-            return;
-        }
         Profile profile = online != null ? plugin.profiles().getOrCreate(online.getUniqueId(), online.getName()) : plugin.profiles().find(name);
         if (profile == null) {
             plugin.messages().send(sender, "commande.joueur-inconnu");
@@ -324,32 +300,6 @@ public final class AdminCommand implements TabExecutor {
         }
         plugin.display().startMoving(seconds);
         messages.send(sender, "cookie-mobile.active", "secondes", String.valueOf(seconds));
-    }
-
-    // ---- mode réseau
-
-    private void importSqlite(CommandSender sender) {
-        Messages messages = plugin.messages();
-        if (plugin.network() == null) {
-            messages.send(sender, "reseau.import-sans-reseau");
-            return;
-        }
-        File file = new File(plugin.getDataFolder(), "cookieclicker.db");
-        if (!file.isFile()) {
-            messages.send(sender, "reseau.import-sans-fichier");
-            return;
-        }
-        messages.send(sender, "reseau.import-debut");
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            int[] result = NetworkImport.run(plugin, file);
-            plugin.sync(() -> {
-                if (result == null) {
-                    messages.send(sender, "reseau.import-echec");
-                } else {
-                    messages.send(sender, "reseau.import-fin", "ajoutes", String.valueOf(result[0]), "presents", String.valueOf(result[1]));
-                }
-            });
-        });
     }
 
     // ---- complétion

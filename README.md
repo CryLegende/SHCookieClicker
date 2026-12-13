@@ -135,14 +135,6 @@ un design) et `SHOP_ID` vaut `DEFAULT`, `PREMIUM`, `BLOCK_DESIGN`, `HIT_PARTICLE
 - Il n'y a pas de fonds de menu à acheter : la colonne `MENU_DESIGN` et les lignes du même nom sont conservées en
   base, sans effet.
 
-## Mode réseau
-
-Avec **SHNetwork** installé (et `reseau.actif: true`), plusieurs serveurs partagent la progression : elle est dans la
-base de la section `reseau`, relue à l'arrivée d'un joueur une fois que l'autre serveur a fini de l'écrire (barrière de
-SHNetwork), écrite à son départ. `modify` et `reset` visant un joueur connecté ailleurs lui sont transmis. Le fichier
-SQLite se copie une fois avec `/shcookieclicker import`. Sans SHNetwork, rien de tout cela n'est chargé. Tables à créer à
-la main (droits limités) : `sql/schema.sql`.
-
 ## Têtes
 
 Le design « Votre tête » prend le skin du joueur dans **SHSkins** (facultatif) ; sans lui, le profil reçu à la connexion.
@@ -151,21 +143,20 @@ Aucune requête à Mojang.
 ## Dépendances
 
 - Obligatoires : `packetevents`
-- Optionnelles : `Multiverse-Core`, `PlaceholderAPI`, `SHNetwork`, `SHSkins`
+- Optionnelles : `Multiverse-Core`, `PlaceholderAPI`, `SHSkins`
 
 ## Commandes
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
 | `/cookies [joueur]` | `/cookie` | Statistiques du Cookie Clicker du joueur, ou d'un autre joueur. | `shcookieclicker.use` |
-| `/shcookieclicker reload` | `/cookieclicker` | Relit les fichiers ; un fichier illisible ne change rien. `base-de-donnees` et `reseau` demandent un redémarrage. | `shcookieclicker.admin.reload` |
+| `/shcookieclicker reload` | `/cookieclicker` | Relit les fichiers ; un fichier illisible ne change rien. `base-de-donnees` demande un redémarrage. | `shcookieclicker.admin.reload` |
 | `/shcookieclicker list` | `/cookieclicker` | Liste des clickers (clic : téléportation). | `shcookieclicker.admin.list` |
 | `/shcookieclicker set clicker <n>` | `/cookieclicker` | Puis clic droit sur un bloc. | `shcookieclicker.admin.set` |
 | `/shcookieclicker remove clicker <n>` | `/cookieclicker` | Retire le clicker. | `shcookieclicker.admin.remove` |
 | `/shcookieclicker modify <joueur> <add\|set\|remove> <COOKIES\|PER_CLICK\|CLICKER_CLICKS> <n>` | `/cookieclicker` | Modifie la progression d'un joueur. | `shcookieclicker.admin.modify` |
 | `/shcookieclicker reset <joueur>` | `/cookieclicker` | Remet à zéro la progression d'un joueur. | `shcookieclicker.admin.reset` |
 | `/shcookieclicker moving <secondes\|off>` | `/cookieclicker` | Cookie mobile pendant ce nombre de secondes ; `off` : arrêt. | `shcookieclicker.admin.moving` |
-| `/shcookieclicker import` | `/cookieclicker` | Mode réseau : copie le fichier SQLite dans la base du réseau, sans rien écraser. | `shcookieclicker.admin.import` |
 
 `/shcookieclicker stats [joueur]` marche aussi. Toutes les sous-commandes marchent depuis la console, sauf `set`.
 
@@ -183,7 +174,6 @@ Aucune requête à Mojang.
 | `shcookieclicker.admin.modify` | /shcookieclicker modify | `op` |
 | `shcookieclicker.admin.reset` | /shcookieclicker reset | `op` |
 | `shcookieclicker.admin.moving` | /shcookieclicker moving (cookie mobile) | `op` |
-| `shcookieclicker.admin.import` | /shcookieclicker import (mode réseau) | `op` |
 
 ## Configuration
 
@@ -208,7 +198,7 @@ mvn clean package
 
 Le jar est généré dans `target/`.
 
-SHSkins et SHNetwork doivent être dans le dépôt Maven local (`mvn install` dans `SHSkins-Velocity` et `SHNetwork`). packetevents vient du dépôt CodeMC.
+SHSkins doit être dans le dépôt Maven local (`mvn install` dans `SHSkins-Velocity`). packetevents vient du dépôt CodeMC.
 
 Le test `ServerDatabaseTest` relit et réécrit la copie d'une vraie base : `mvn test -Dcookieclicker.db=chemin/vers/cookieclicker.db` (jamais versionnée).
 

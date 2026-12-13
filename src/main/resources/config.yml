@@ -16,8 +16,8 @@
 #  Commandes :
 #    /cookies [joueur]                     Statistiques (alias : /cookie).
 #    /shcookieclicker reload               Relit config.yml, messages.yml, menus.yml et locations.yml.
-#                                          Un fichier illisible ne change rien. base-de-donnees et
-#                                          reseau demandent un redémarrage.
+#                                          Un fichier illisible ne change rien. base-de-donnees demande un
+#                                          redémarrage.
 #    /shcookieclicker list                 Liste les clickers (clic : téléportation).
 #    /shcookieclicker set clicker <n>      Puis clic droit sur un bloc : il devient le clicker n.
 #    /shcookieclicker remove clicker <n>   Retire le clicker n.
@@ -25,14 +25,12 @@
 #    /shcookieclicker reset <joueur>       Remet à zéro la progression d'un joueur.
 #    /shcookieclicker moving <secondes|off>  Cookie mobile pendant ce nombre de secondes (tournois),
 #                                          off : arrêt. Il ne survit pas à un rechargement du plugin.
-#    /shcookieclicker import               Mode réseau : copie la progression du fichier SQLite
-#                                          dans la base du réseau, sans rien écraser.
 #
 #  Permissions :
 #    shcookieclicker.use             /cookies (tout le monde)
 #    shcookieclicker.premium         Boutique VipElite (op)
 #    shcookieclicker.admin           Toutes les sous-commandes de /shcookieclicker (op)
-#    shcookieclicker.admin.<sous-commande>  reload, list, set, remove, modify, reset, moving, import (op)
+#    shcookieclicker.admin.<sous-commande>  reload, list, set, remove, modify, reset, moving (op)
 #
 #  Placeholders (nombres au format 1,234,567) :
 #    %cookieclicker_cookies%        cookies du joueur
@@ -62,7 +60,6 @@
 
 base-de-donnees:
   # sqlite : fichier cookieclicker.db du dossier du plugin ; mysql : la base ci-dessous.
-  # Avec SHNetwork, voir la section reseau.
   type: sqlite
   mysql:
     hote: localhost
@@ -436,19 +433,3 @@ sons:
     son: entity.firework_rocket.twinkle
     volume: 1.0
     hauteur: 1.0
-
-# Mode réseau, actif seulement si SHNetwork est installé et « actif » vaut true : la progression
-# (cookies, cookies par clic, designs, achats) est dans la base partagée au lieu de la base
-# ci-dessus. Le profil d'un joueur est relu à sa connexion, une fois que l'autre serveur a fini
-# de l'écrire, et écrit à son départ. modify et reset visant un joueur d'un autre serveur lui
-# sont transmis. Sans SHNetwork, cette section n'est pas lue.
-reseau:
-  actif: false
-  # Attente maximale, en secondes, de la sauvegarde de l'autre serveur avant de lire le profil.
-  attente-max-secondes: 10
-  base-de-donnees:
-    hote: 127.0.0.1
-    port: 3306
-    nom: minecraft
-    utilisateur: minecraft
-    mot-de-passe: CHANGE_ME

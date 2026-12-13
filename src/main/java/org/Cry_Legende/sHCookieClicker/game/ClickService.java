@@ -9,7 +9,6 @@ import org.Cry_Legende.sHCookieClicker.config.SoundSet;
 import org.Cry_Legende.sHCookieClicker.data.Profile;
 import org.Cry_Legende.sHCookieClicker.data.ShopKind;
 import org.Cry_Legende.sHCookieClicker.menu.HomeMenu;
-import org.Cry_Legende.sHCookieClicker.network.NetworkMode;
 import org.Cry_Legende.sHCookieClicker.util.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -38,32 +37,16 @@ public final class ClickService {
 
     public void join(Player player) {
         Session session = plugin.sessions().open(player);
-        NetworkMode network = plugin.network();
         Profile known = plugin.profiles().get(player.getUniqueId());
-        if (network == null) {
-            if (known != null) {
-                plugin.profiles().rename(known, player.getName());
-            }
-            session.loaded = true;
-            return;
+        if (known != null) {
+            plugin.profiles().rename(known, player.getName());
         }
-        // Mode réseau : le profil est relu en base une fois que l'autre serveur a fini de l'écrire
-        UUID uuid = player.getUniqueId();
-        String name = player.getName();
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            network.awaitArrival(uuid, name);
-            network.reload(uuid, name);
-            plugin.sync(() -> {
-                if (player.isOnline() && plugin.sessions().get(uuid) == session) {
-                    session.loaded = true;
-                }
-            });
-        });
+        session.loaded = true;
     }
 
     /**
      * Départ (ou arrêt du plugin) : l'état de jeu disparaît, la progression reste en mémoire et s'écrit tout de
-     * suite. En mode réseau, l'autre serveur attend la fin de cette écriture avant de lire le profil.
+     * suite.
      */
     public void leave(Player player, boolean save) {
         UUID uuid = player.getUniqueId();
@@ -80,19 +63,11 @@ public final class ClickService {
         if (!save) {
             return;
         }
-        NetworkMode network = plugin.network();
-        CompletableFuture<Void> barrier = network != null ? network.beginQuit(uuid) : null;
         Profile profile = plugin.profiles().get(uuid);
         if (profile == null || !profile.isDirty()) {
-            if (barrier != null) {
-                barrier.complete(null);
-            }
             return;
         }
-        CompletableFuture<Void> written = plugin.saver().flushNow();
-        if (barrier != null) {
-            written.whenComplete((value, error) -> barrier.complete(null));
-        }
+        plugin.saver().flushNow();
     }
 
     // ---- clics

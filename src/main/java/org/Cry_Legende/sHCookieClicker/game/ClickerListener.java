@@ -59,7 +59,6 @@ public final class ClickerListener implements Listener {
         plugin.clicks().join(event.getPlayer());
     }
 
-    // Avant SHNetwork (MONITOR), qui lance alors les sauvegardes de départ et attend la nôtre
     @EventHandler(priority = EventPriority.NORMAL)
     public void onQuit(PlayerQuitEvent event) {
         plugin.display().quit(event.getPlayer());

@@ -23,7 +23,6 @@ import org.Cry_Legende.sHCookieClicker.game.Sessions;
 import org.Cry_Legende.sHCookieClicker.hook.CookiePlaceholders;
 import org.Cry_Legende.sHCookieClicker.menu.Menu;
 import org.Cry_Legende.sHCookieClicker.menu.MenuListener;
-import org.Cry_Legende.sHCookieClicker.network.NetworkMode;
 import org.Cry_Legende.sHCookieClicker.util.Numbers;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
@@ -51,7 +50,6 @@ public final class SHCookieClicker extends JavaPlugin {
     private ProfileStore profiles;
     private Saver saver;
     private Ranking ranking;
-    private NetworkMode network;
     private final Sessions sessions = new Sessions();
     private Feedback feedback;
     private ClickerDisplay display;
@@ -94,9 +92,6 @@ public final class SHCookieClicker extends JavaPlugin {
         registerCommands();
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             new CookiePlaceholders(this).register();
-        }
-        if (network != null) {
-            network.start();
         }
         Bukkit.getScheduler().runTaskTimer(this, feedback::tick, 2, 2);
         Bukkit.getScheduler().runTaskTimer(this, particles::tick, 1, 1);
@@ -215,24 +210,17 @@ public final class SHCookieClicker extends JavaPlugin {
         return errors;
     }
 
-    /** Base du mode réseau (SHNetwork), sinon SQLite ou MySQL. Faux si aucune n'est joignable. */
+    /** Base SQLite ou MySQL. Faux si aucune n'est joignable. */
     private boolean openDatabase() {
-        if (settings.networkEnabled && Bukkit.getPluginManager().isPluginEnabled("SHNetwork")) {
-            network = NetworkMode.open(this);
-        }
-        if (network == null) {
-            database = settings.mysql
-                    ? Database.mysql(settings.mysqlHost, settings.mysqlPort, settings.mysqlName, settings.mysqlUser, settings.mysqlPassword, "SHCookieClicker-MySQL", getLogger())
-                    : Database.sqlite(new File(getDataFolder(), "cookieclicker.db"), getLogger());
-        } else {
-            database = network.database();
-        }
+        database = settings.mysql
+                ? Database.mysql(settings.mysqlHost, settings.mysqlPort, settings.mysqlName, settings.mysqlUser, settings.mysqlPassword, "SHCookieClicker-MySQL", getLogger())
+                : Database.sqlite(new File(getDataFolder(), "cookieclicker.db"), getLogger());
         try {
             long start = System.nanoTime();
             try {
                 database.createSchema();
             } catch (SQLException exception) {
-                // Base du réseau dont l'utilisateur n'a que les droits de lecture et d'écriture : tables créées à la main (sql/schema.sql)
+                // Base dont l'utilisateur n'a que les droits de lecture et d'écriture : tables créées à la main
                 getLogger().warning("Tables non créées (" + exception.getMessage() + ") : elles doivent déjà exister.");
             }
             Database.LoadResult result = database.loadAll(profiles);
@@ -350,10 +338,6 @@ public final class SHCookieClicker extends JavaPlugin {
 
     public Ranking ranking() {
         return ranking;
-    }
-
-    public NetworkMode network() {
-        return network;
     }
 
     public Sessions sessions() {

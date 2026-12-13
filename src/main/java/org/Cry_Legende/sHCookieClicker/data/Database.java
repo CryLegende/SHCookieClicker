@@ -15,7 +15,7 @@ import java.util.UUID;
 import java.util.logging.Logger;
 
 /**
- * Base du Cookie Clicker : fichier SQLite du serveur, MySQL, ou base partagée du mode réseau. Tables :
+ * Base du Cookie Clicker : fichier SQLite du serveur ou MySQL. Tables :
  * cookieclicker_players, cookieclicker_shops et cookieclicker_migrations (repères, non lus).
  */
 public final class Database implements AutoCloseable {
@@ -122,48 +122,6 @@ public final class Database implements AutoCloseable {
             }
         }
         return new LoadResult(players, purchaseRows, buyers.size(), skipped);
-    }
-
-    /** Un joueur relu en base (mode réseau), ou null s'il n'y est pas. */
-    public Profile loadOne(ProfileStore store, UUID uuid) throws SQLException {
-        try (Connection connection = connection()) {
-            Profile profile;
-            try (PreparedStatement statement = connection.prepareStatement("SELECT " + COLUMNS + " FROM " + PLAYERS + " WHERE UUID = ?")) {
-                statement.setString(1, uuid.toString());
-                try (ResultSet rows = statement.executeQuery()) {
-                    if (!rows.next()) {
-                        return null;
-                    }
-                    profile = read(store, rows);
-                }
-            }
-            if (profile == null) {
-                return null;
-            }
-            try (PreparedStatement statement = connection.prepareStatement("SELECT SHOP_ID, ID, ITEMS_PURCHASED FROM " + SHOPS + " WHERE UUID = ?")) {
-                statement.setString(1, uuid.toString());
-                try (ResultSet rows = statement.executeQuery()) {
-                    while (rows.next()) {
-                        ShopKind kind = ShopKind.parse(rows.getString(1));
-                        if (kind != null) {
-                            profile.loadPurchase(kind, rows.getInt(2), rows.getLong(3));
-                        }
-                    }
-                }
-            }
-            return profile;
-        }
-    }
-
-    /** UUID d'un joueur de la base d'après son pseudo, sans tenir compte de la casse. */
-    public UUID findUuid(String name) throws SQLException {
-        try (Connection connection = connection();
-             PreparedStatement statement = connection.prepareStatement("SELECT UUID FROM " + PLAYERS + " WHERE LOWER(NAME) = LOWER(?)")) {
-            statement.setString(1, name);
-            try (ResultSet rows = statement.executeQuery()) {
-                return rows.next() ? parse(rows.getString(1)) : null;
-            }
-        }
     }
 
     private Profile read(ProfileStore store, ResultSet rows) throws SQLException {

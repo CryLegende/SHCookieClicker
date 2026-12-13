@@ -9,7 +9,6 @@ depend:
 softdepend:
   - Multiverse-Core
   - PlaceholderAPI
-  - SHNetwork
   - SHSkins
 
 commands:
@@ -40,7 +39,6 @@ permissions:
       shcookieclicker.admin.modify: true
       shcookieclicker.admin.reset: true
       shcookieclicker.admin.moving: true
-      shcookieclicker.admin.import: true
   shcookieclicker.admin.reload:
     description: /shcookieclicker reload
     default: op
@@ -61,7 +59,4 @@ permissions:
     default: op
   shcookieclicker.admin.moving:
     description: /shcookieclicker moving (cookie mobile)
-    default: op
-  shcookieclicker.admin.import:
-    description: /shcookieclicker import (mode réseau)
     default: op

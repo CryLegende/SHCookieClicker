@@ -63,14 +63,6 @@ public final class Settings {
     private final Map<Integer, Designs.Block> blocks;
     private final Map<Integer, Designs.Effect> effects;
 
-    public final boolean networkEnabled;
-    public final int networkWaitSeconds;
-    public final String networkHost;
-    public final int networkPort;
-    public final String networkName;
-    public final String networkUser;
-    public final String networkPassword;
-
     /** Avertissements du chargement (son inconnu, matériau inconnu...). */
     public final List<String> warnings;
 
@@ -122,13 +114,6 @@ public final class Settings {
         blocks = byPrice(blocks(section(file, jar, "designs.blocs"), warn), Designs.Block::price);
         effects = byPrice(effects(section(file, jar, "designs.effets"), warn), Designs.Effect::price);
 
-        networkEnabled = file.getBoolean("reseau.actif", true);
-        networkWaitSeconds = Math.max(1, file.getInt("reseau.attente-max-secondes", 10));
-        networkHost = file.getString("reseau.base-de-donnees.hote", "127.0.0.1");
-        networkPort = file.getInt("reseau.base-de-donnees.port", 3306);
-        networkName = file.getString("reseau.base-de-donnees.nom", "bo_net");
-        networkUser = file.getString("reseau.base-de-donnees.utilisateur", "");
-        networkPassword = String.valueOf(file.get("reseau.base-de-donnees.mot-de-passe", ""));
         warnings = Collections.unmodifiableList(warn);
     }
 

@@ -3,7 +3,6 @@ package org.Cry_Legende.sHCookieClicker.command;
 import org.Cry_Legende.sHCookieClicker.SHCookieClicker;
 import org.Cry_Legende.sHCookieClicker.config.SoundSet;
 import org.Cry_Legende.sHCookieClicker.data.Profile;
-import org.Cry_Legende.sHCookieClicker.network.NetworkMode;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -61,23 +60,6 @@ public final class StatsCommand implements TabExecutor {
             return;
         }
         Player online = Bukkit.getPlayerExact(name);
-        NetworkMode network = plugin.network();
-        if (network != null) {
-            // Joueur arrivé sur un autre serveur depuis le démarrage : la base se lit hors du fil principal
-            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-                Profile fetched = network.fetch(name);
-                plugin.sync(() -> {
-                    if (fetched == null && online != null) {
-                        send(sender, online.getUniqueId(), online.getName(), null);
-                    } else if (fetched == null) {
-                        plugin.messages().send(sender, "commande.joueur-inconnu");
-                    } else {
-                        send(sender, fetched.uuid(), fetched.name(), fetched);
-                    }
-                });
-            });
-            return;
-        }
         if (online != null) {
             send(sender, online.getUniqueId(), online.getName(), null);
             return;

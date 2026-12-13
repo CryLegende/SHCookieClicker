@@ -27,7 +27,7 @@ commande:
 
 rechargement:
   ok: '&7&l« &a&lSH &8&l» &7Configuration &arechargée&7.'
-  redemarrage: '&8• &7Les sections &6base-de-donnees &7et &6reseau &7demandent un redémarrage.'
+  redemarrage: '&8• &7La section &6base-de-donnees &7demande un redémarrage.'
   # {fichier} = fichier illisible, {erreur} = détail.
   erreur: '&7&l« &c&lSH &8&l» &7Rechargement annulé, &crien n''a changé&7. &c{fichier}&7 : &c{erreur}'
 
@@ -56,16 +56,6 @@ cookie-mobile:
   active: '&7&l« &a&lSH &8&l» &7Cookie mobile &aactivé &7pour &a{secondes} s&7.'
   arrete: '&7&l« &a&lSH &8&l» &7Cookie mobile &aarrêté&7.'
   inactif: '&7&l« &e&lSH &8&l» &7Le cookie mobile &en''est pas en cours&7.'
-
-reseau:
-  # {joueur}, {serveur}
-  transmis: '&7&l« &e&lSH &8&l» &e{joueur} &7est sur &e{serveur}&7 : la commande lui a été &etransmise&7.'
-  import-sans-reseau: '&7&l« &c&lSH &8&l» &7Cette commande demande le &cmode réseau &7(SHNetwork installé et base joignable).'
-  import-sans-fichier: '&7&l« &c&lSH &8&l» &7Aucun fichier &ccookieclicker.db &7à importer.'
-  import-debut: '&7&l« &e&lSH &8&l» &7Copie de la progression du fichier SQLite dans la base du réseau...'
-  # {ajoutes}, {presents} = joueurs copiés, joueurs déjà dans la base du réseau.
-  import-fin: '&7&l« &a&lSH &8&l» &7Copie terminée : &a{ajoutes} &7joueur(s) ajouté(s), &e{presents} &7déjà présent(s).'
-  import-echec: '&7&l« &c&lSH &8&l» &7La copie a &céchoué&7, voir la console.'
 
 # Barre d'action. {cookies} = cookies du joueur, {gain} = cookies du cookie ramassé.
 barre:

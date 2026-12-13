@@ -8,7 +8,7 @@ import java.util.UUID;
  */
 public final class Session {
     final UUID uuid;
-    /** Progression prête (en mode réseau : relue en base après le départ de l'autre serveur). */
+    /** Progression prête. */
     volatile boolean loaded;
 
     // Anti-autoclic : seau qui se remplit d'un par clic et se vide de « max-par-seconde » par seconde

@@ -228,16 +228,6 @@ public final class Profile {
         purchases.computeIfAbsent(kind, key -> new HashMap<>()).put(id, amount);
     }
 
-    /** Mode réseau : remplace tout par la version relue en base (l'autre serveur a pu la changer). */
-    synchronized void replaceWith(Profile stored) {
-        Row row = stored.row();
-        load(name, row.cookies(), row.perClick(), row.clickerClicks(), row.blockDesign(), row.particleDesign(), row.menuDesign());
-        purchases.clear();
-        row.purchases().forEach((kind, items) -> purchases.put(kind, new HashMap<>(items)));
-        dirty = false;
-        purchasesDirty = false;
-    }
-
     /** Ligne à écrire. Les achats n'y sont que s'ils ont changé depuis la dernière écriture. */
     public record Row(UUID uuid, String name, long cookies, long perClick, long clickerClicks, long blockDesign,
                       long particleDesign, long menuDesign, Map<ShopKind, Map<Integer, Long>> purchases) {

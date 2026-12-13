@@ -35,17 +35,6 @@ public final class ProfileStore {
         return byUuid.get(uuid);
     }
 
-    /** Profil relu en base (mode réseau) : remplace les valeurs de celui en mémoire, ou y entre. */
-    public Profile adopt(Profile stored) {
-        Profile existing = byUuid.putIfAbsent(stored.uuid(), stored);
-        if (existing == null) {
-            byName.put(key(stored.name()), stored);
-            return stored;
-        }
-        existing.replaceWith(stored);
-        return existing;
-    }
-
     /** Profil du joueur, créé à sa première action. */
     public Profile getOrCreate(UUID uuid, String name) {
         Profile profile = byUuid.get(uuid);
