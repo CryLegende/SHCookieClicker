@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Classement des cookies, le même que celui des menus /cookietop (ajLeaderboards sur %cookieclicker_cookies%).
+ * Classement des cookies, le même que celui des menus /cookietop (SHTops sur %cookieclicker_cookies%).
  * Recalculé hors du fil du serveur, seulement quand des cookies ont changé ; la place d'un joueur se lit ensuite
  * d'un coup, depuis n'importe quel fil. Un joueur sans cookie n'a pas de place.
  */

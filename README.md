@@ -117,7 +117,7 @@ cookie doré et explosion, et un évènement toutes les 25 s en moyenne en plus 
 
 `%cookieclicker_cookies%`, `%cookieclicker_perclick%`, `%cookieclicker_clickerclicks%` et `%cookieclicker_place%`
 (place au classement des cookies, `N/A` sans cookie). La casse du nom ne compte pas. Les nombres sont écrits
-`1,234,567` : ajLeaderboards, QuestCreator (`%shraw_...%`) et les scripts de PlaceholderAPI les relisent tels
+`1,234,567` : SHTops, QuestCreator (`%shraw_...%`) et les scripts de PlaceholderAPI les relisent tels
 quels. Dans les textes du plugin, ils sont écrits `1 234 567`.
 
 ## Données
