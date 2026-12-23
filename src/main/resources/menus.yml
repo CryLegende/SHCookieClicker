@@ -109,6 +109,32 @@ vipelite:
   fiche: 4
   retour: 31
 
+# « Tout dépenser », dans les deux boutiques : un premier clic montre les achats les plus rentables pour tous ses cookies,
+# un second les fait. {gain} = cookies par clic gagnés, {nombre} = achats, {cout} = leur prix, {total} = le prix de tout,
+# {reste} = les cookies qu'il restera. Les améliorations VipElite n'y sont que pour qui a le grade.
+tout-depenser:
+  case: 29
+  materiau: HOPPER
+  nom: '&6Tout dépenser'
+  lore:
+    - ''
+    - '&8&l« &7Achète les améliorations les plus'
+    - '&7rentables avec tous vos cookies. &8&l»'
+    - ''
+    - '&7&o(( &a&oCliquez &7&opour voir le détail &7&o))'
+  lore-avant:
+    - ''
+    - '&7Vous allez acheter :'
+  ligne: '&8▪ &6+{gain} ❂ &7par clic &8× &e{nombre} &8(&7{cout} ❂&8)'
+  ligne-vipelite: '&8▪ &d+{gain} ❂ &7par clic &8× &e{nombre} &8(&7{cout} ❂ &dVipElite&8)'
+  lore-apres:
+    - ''
+    - '&8• &7Total &8&l» &c{total} ❂'
+    - '&8• &7Cookies par clic &8&l» &a+{gain}'
+    - '&8• &7Il vous restera &8&l» &e{reste} ❂'
+    - ''
+    - '&7&o(( &a&oCliquez encore pour tout acheter &7&o))'
+
 # Une amélioration se rachète sans limite, son prix monte à chaque achat.
 amelioration:
   nom: '&6+{gain} ❂ &7par clic'

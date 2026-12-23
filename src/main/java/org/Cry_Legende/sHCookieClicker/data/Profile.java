@@ -123,6 +123,30 @@ public final class Profile {
         return bought;
     }
 
+    /**
+     * Achète d'un coup ce que « Tout dépenser » a montré : tout ou rien. Faux, sans rien prendre, quand les achats déjà faits
+     * ont changé depuis le calcul ou que les cookies ne suffisent plus.
+     */
+    public synchronized boolean buyAll(java.util.List<Depense.Ligne> lignes) {
+        long total = 0;
+        for (Depense.Ligne ligne : lignes) {
+            if (purchases(ligne.kind(), ligne.upgrade().id()) != ligne.done()) {
+                return false;
+            }
+            total = Numbers.add(total, ligne.cout());
+        }
+        if (lignes.isEmpty() || total > cookies) {
+            return false;
+        }
+        cookies -= total;
+        for (Depense.Ligne ligne : lignes) {
+            perClick = Numbers.add(perClick, Numbers.multiply(ligne.upgrade().gain(), ligne.count()));
+            purchases.computeIfAbsent(ligne.kind(), key -> new HashMap<>()).put(ligne.upgrade().id(), ligne.done() + ligne.count());
+        }
+        markDirty(true);
+        return true;
+    }
+
     /** Achète un design et le sélectionne. Faux s'il est déjà acheté ou trop cher. */
     public synchronized boolean buyDesign(ShopKind kind, int id, long price) {
         if (owns(kind, id) || cookies < price) {

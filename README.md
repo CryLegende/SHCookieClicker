@@ -34,6 +34,8 @@ Utilisé sur : **Opale**.
 - Les réglages, les boutiques et les sons sont dans `config.yml` (son en-tête décrit tout), les textes dans
   `messages.yml`, les menus dans `menus.yml`, les clickers dans `locations.yml`.
 
+- **Tout dépenser** : dans les boutiques, un premier clic montre les achats les plus rentables (et leur total), un second les fait, tout ou rien. VipElite inclus pour qui a le grade, designs jamais.
+
 ## Le clicker : un objet qui flotte et sa zone de clic
 
 Un clicker n'a **aucun bloc**. `locations.yml` donne seulement sa case ; au-dessus de son centre (`apparence.hauteur`)

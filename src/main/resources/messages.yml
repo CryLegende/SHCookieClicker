@@ -122,6 +122,7 @@ fournee:
 boutique:
   # {manque} = cookies manquants.
   trop-cher: '&7&l« &c&lSH &8&l» &7Il vous manque &c{manque} ❂ &7pour cet achat.'
+  rien-a-acheter: '&7&l« &c&lSH &8&l» &7Vous n''avez pas assez de cookies pour une amélioration.'
   vipelite-requis: '&7&l« &c&lSH &8&l» &7Cette boutique est réservée au grade &dVipElite&7.'
 
 # {place} des menus et de /cookies : « place » pour un joueur classé ({place} = son rang), « sans-place » pour
