@@ -64,6 +64,7 @@ public final class SHCookieClicker extends JavaPlugin {
     private Explosions explosions;
     private Holograms holograms;
     private ClickService clicks;
+    private CookiePlaceholders placeholders;
     private BukkitTask rankingTask;
     private boolean ready;
 
@@ -98,7 +99,8 @@ public final class SHCookieClicker extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new MenuListener(this), this);
         registerCommands();
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
-            new CookiePlaceholders(this).register();
+            placeholders = new CookiePlaceholders(this);
+            placeholders.register();
         }
         Bukkit.getScheduler().runTaskTimer(this, feedback::tick, 2, 2);
         Bukkit.getScheduler().runTaskTimer(this, particles::tick, 1, 1);
@@ -115,6 +117,9 @@ public final class SHCookieClicker extends JavaPlugin {
     @Override
     public void onDisable() {
         ready = false;
+        if (placeholders != null) {
+            placeholders.unregister();
+        }
         if (rankingTask != null) {
             rankingTask.cancel();
         }
@@ -334,10 +339,6 @@ public final class SHCookieClicker extends JavaPlugin {
         } else if (isEnabled()) {
             Bukkit.getScheduler().runTask(this, task);
         }
-    }
-
-    public boolean isMainThread() {
-        return Thread.currentThread() == mainThread;
     }
 
     // ---- accès

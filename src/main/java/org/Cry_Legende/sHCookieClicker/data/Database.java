@@ -16,21 +16,18 @@ import java.util.logging.Logger;
 
 /**
  * Base du Cookie Clicker : fichier SQLite du serveur ou MySQL. Tables :
- * cookieclicker_players, cookieclicker_shops et cookieclicker_migrations (repères, non lus).
+ * cookieclicker_players et cookieclicker_shops.
  */
 public final class Database implements AutoCloseable {
     public static final String PLAYERS = "cookieclicker_players";
     public static final String SHOPS = "cookieclicker_shops";
-    public static final String MIGRATIONS = "cookieclicker_migrations";
     private static final String COLUMNS = "UUID, NAME, COOKIES, PER_CLICK, CLICKER_CLICKS, BLOCK_DESIGN, PARTICLE_DESIGN, MENU_DESIGN";
 
     private final HikariDataSource dataSource;
-    private final boolean sqlite;
     private final Logger logger;
 
-    private Database(HikariDataSource dataSource, boolean sqlite, Logger logger) {
+    private Database(HikariDataSource dataSource, Logger logger) {
         this.dataSource = dataSource;
-        this.sqlite = sqlite;
         this.logger = logger;
     }
 
@@ -44,7 +41,7 @@ public final class Database implements AutoCloseable {
         config.setMaximumPoolSize(1);
         config.setMinimumIdle(1);
         config.setConnectionTimeout(30_000);
-        return new Database(new HikariDataSource(config), true, logger);
+        return new Database(new HikariDataSource(config), logger);
     }
 
     public static Database mysql(String host, int port, String name, String user, String password, String pool, Logger logger) {
@@ -59,11 +56,7 @@ public final class Database implements AutoCloseable {
         config.setMinimumIdle(1);
         config.setConnectionTimeout(10_000);
         config.setMaxLifetime(1_800_000);
-        return new Database(new HikariDataSource(config), false, logger);
-    }
-
-    public boolean isSqlite() {
-        return sqlite;
+        return new Database(new HikariDataSource(config), logger);
     }
 
     public Connection connection() throws SQLException {
@@ -78,7 +71,6 @@ public final class Database implements AutoCloseable {
                     + " PARTICLE_DESIGN BIGINT DEFAULT 0, MENU_DESIGN BIGINT DEFAULT 0, PRIMARY KEY (UUID))");
             statement.executeUpdate("CREATE TABLE IF NOT EXISTS " + SHOPS + "(UUID VARCHAR(64) NOT NULL, SHOP_ID VARCHAR(64) NOT NULL,"
                     + " ID INTEGER NOT NULL, ITEMS_PURCHASED BIGINT NOT NULL, PRIMARY KEY (UUID, SHOP_ID, ID))");
-            statement.executeUpdate("CREATE TABLE IF NOT EXISTS " + MIGRATIONS + "(NAME VARCHAR(64) NOT NULL PRIMARY KEY)");
         }
     }
 

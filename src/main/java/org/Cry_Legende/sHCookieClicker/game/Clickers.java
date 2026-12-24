@@ -77,7 +77,7 @@ public final class Clickers {
         }
     }
 
-    // Deux écritures existent : la Location sérialisée de CookieClicker 4.x (« ==: org.bukkit.Location ») et les clés world/x/y/z
+    // Deux écritures existent : la Location sérialisée (« ==: org.bukkit.Location ») et les clés world/x/y/z
     private static Spot read(YamlConfiguration file, String path, int number) {
         Object value = file.get(path);
         if (value instanceof Location location) {

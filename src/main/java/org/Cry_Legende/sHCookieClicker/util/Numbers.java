@@ -23,7 +23,7 @@ public final class Numbers {
         return (a < 0) == (b < 0) ? Long.MAX_VALUE : Long.MIN_VALUE;
     }
 
-    /** 1,011,876,175,853 : format des placeholders, relu tel quel par SHTops, QuestCreator et les scripts de PlaceholderAPI. */
+    /** 1,011,876,175,853 : format des placeholders, relu tel quel par SHTops, SHQuetes et les scripts de PlaceholderAPI. */
     public static String placeholder(long value) {
         return group(value, ",");
     }

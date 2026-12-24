@@ -19,7 +19,6 @@ import org.bukkit.entity.Player;
 import java.io.File;
 import java.io.IOException;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Level;
 
@@ -207,6 +206,7 @@ public final class ClickService {
                 Clickers.write(new File(plugin.getDataFolder(), "locations.yml"), number, block);
             } catch (IOException | InvalidConfigurationException exception) {
                 plugin.getLogger().log(Level.SEVERE, "Écriture de locations.yml impossible", exception);
+                messages.send(player, "clickers.ecriture-impossible");
                 return;
             }
             plugin.reloadClickers();

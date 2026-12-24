@@ -187,6 +187,7 @@ public final class AdminCommand implements TabExecutor {
             Clickers.write(new File(plugin.getDataFolder(), "locations.yml"), number, null);
         } catch (IOException | InvalidConfigurationException exception) {
             plugin.getLogger().log(Level.SEVERE, "Écriture de locations.yml impossible", exception);
+            plugin.messages().send(sender, "clickers.ecriture-impossible");
             return;
         }
         plugin.reloadClickers();

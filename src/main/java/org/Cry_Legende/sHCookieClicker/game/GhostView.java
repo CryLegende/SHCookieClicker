@@ -57,7 +57,7 @@ final class GhostView {
 
     private final String team;
     private final Map<UUID, Viewer> viewers = new ConcurrentHashMap<>();
-    /** Équipe de chaque pseudo d'après les paquets envoyés (celle de TAB en général) : rendue à la fin. */
+    /** Équipe de chaque pseudo d'après les paquets envoyés (celle de la liste des joueurs en général) : rendue à la fin. */
     private final Map<String, String> teamOf = new ConcurrentHashMap<>();
     private PacketListenerCommon listener;
 
@@ -96,10 +96,6 @@ final class GhostView {
     boolean sees(UUID viewer, int entityId) {
         Viewer state = viewers.get(viewer);
         return state != null && state.ghosts.containsKey(entityId);
-    }
-
-    boolean watching(UUID viewer) {
-        return viewers.containsKey(viewer);
     }
 
     /** Le spectateur voit ce joueur en fantôme. Fil principal. */

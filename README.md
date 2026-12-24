@@ -6,7 +6,7 @@
 
 *Cookie Clicker de SkyHand : clicker du spawn, améliorations, designs, cookie doré, explosion de cookies et classement.*
 
-<img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
+<img src="https://img.shields.io/badge/Paper-26.4-f2a900?style=for-the-badge" alt="Paper 26.4"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
 </div>
 
@@ -79,9 +79,9 @@ une mesure d'adresse, la même pour tous, quelles que soient les améliorations.
 - **Joueurs transparents entre eux** : les joueurs à moins de `masquer-joueurs-rayon` blocs (12) d'un clicker se
   voient en fantômes entre eux (une quinzaine de joueurs sur un cookie qui bouge se gênaient). Tout passe par des
   paquets propres à chacun (`GhostView`) : chez lui seul, les autres sont invisibles (drapeau des métadonnées), sans
-  armure ni objet en main, et rangés avec lui dans une équipe qui voit ses invisibles ; l'équipe que leur donnait TAB
-  est notée au passage et rendue à la fin. Les joueurs plus loin les voient normalement ; le pseudo flottant
-  d'UnlimitedNametags reste. Un clic sur un fantôme ne va pas plus loin : il compte s'il passe par la zone de clic du
+  armure ni objet en main, et rangés avec lui dans une équipe qui voit ses invisibles ; l'équipe que leur donnait
+  la liste des joueurs est notée au passage et rendue à la fin. Les joueurs plus loin les voient normalement ; le pseudo flottant
+  reste. Un clic sur un fantôme ne va pas plus loin : il compte s'il passe par la zone de clic du
   cookie (rayon tiré des yeux du joueur, 3,6 blocs au plus). S'éloigner, la fin du mode, un départ ou l'arrêt du plugin
   rendent tout le monde visible. 0 : personne n'est transparent.
 - Ni cookie doré, ni explosion, ni évènement pendant le mode : le cookie qui bouge est déjà l'évènement. Le reste ne
@@ -119,13 +119,13 @@ cookie doré et explosion, et un évènement toutes les 25 s en moyenne en plus 
 
 `%cookieclicker_cookies%`, `%cookieclicker_perclick%`, `%cookieclicker_clickerclicks%` et `%cookieclicker_place%`
 (place au classement des cookies, `N/A` sans cookie). La casse du nom ne compte pas. Les nombres sont écrits
-`1,234,567` : SHTops, QuestCreator (`%shraw_...%`) et les scripts de PlaceholderAPI les relisent tels
+`1,234,567` : SHTops, SHQuetes (`%shraw_...%`) et les scripts de PlaceholderAPI les relisent tels
 quels. Dans les textes du plugin, ils sont écrits `1 234 567`.
 
 ## Données
 
-La base est `cookieclicker.db` (SQLite) ou MySQL, tables `cookieclicker_players`, `cookieclicker_shops` et
-`cookieclicker_migrations`. `cookieclicker_shops.ITEMS_PURCHASED` est le nombre d'achats d'une amélioration (1 pour
+La base est `cookieclicker.db` (SQLite) ou MySQL, tables `cookieclicker_players` et `cookieclicker_shops`.
+`cookieclicker_shops.ITEMS_PURCHASED` est le nombre d'achats d'une amélioration (1 pour
 un design) et `SHOP_ID` vaut `DEFAULT`, `PREMIUM`, `BLOCK_DESIGN`, `HIT_PARTICLE_DESIGN` ou `MENU_DESIGN`.
 
 - Toute la base est lue au démarrage ; ensuite la mémoire fait foi. Un joueur n'a de profil qu'à partir de sa première
@@ -145,22 +145,21 @@ Aucune requête à Mojang.
 ## Dépendances
 
 - Obligatoires : `packetevents`
-- Optionnelles : `Multiverse-Core`, `PlaceholderAPI`, `SHSkins`
+- Optionnelles : `PlaceholderAPI`, `SHSkins`
 
 ## Commandes
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
 | `/cookies [joueur]` | `/cookie` | Statistiques du Cookie Clicker du joueur, ou d'un autre joueur. | `shcookieclicker.use` |
-| `/shcookieclicker reload` | `/cookieclicker` | Relit les fichiers ; un fichier illisible ne change rien. `base-de-donnees` demande un redémarrage. | `shcookieclicker.admin.reload` |
-| `/shcookieclicker list` | `/cookieclicker` | Liste des clickers (clic : téléportation). | `shcookieclicker.admin.list` |
-| `/shcookieclicker set clicker <n>` | `/cookieclicker` | Puis clic droit sur un bloc. | `shcookieclicker.admin.set` |
-| `/shcookieclicker remove clicker <n>` | `/cookieclicker` | Retire le clicker. | `shcookieclicker.admin.remove` |
-| `/shcookieclicker modify <joueur> <add\|set\|remove> <COOKIES\|PER_CLICK\|CLICKER_CLICKS> <n>` | `/cookieclicker` | Modifie la progression d'un joueur. | `shcookieclicker.admin.modify` |
-| `/shcookieclicker reset <joueur>` | `/cookieclicker` | Remet à zéro la progression d'un joueur. | `shcookieclicker.admin.reset` |
-| `/shcookieclicker moving <secondes\|off>` | `/cookieclicker` | Cookie mobile pendant ce nombre de secondes ; `off` : arrêt. | `shcookieclicker.admin.moving` |
-| `shcookieclicker.admin.theme` | /shcookieclicker theme (cookie de fête) | `op` |
-| `/shcookieclicker theme [nom\|aucun [nom]]` | `/cookieclicker` | Le cookie prend la tête d'un thème de fête (`themes` de config.yml), ou retrouve la sienne ; sans rien : le thème en cours. | `shcookieclicker.admin.theme` |
+| `/shcookieclicker reload` | — | Relit les fichiers ; un fichier illisible ne change rien. `base-de-donnees` demande un redémarrage. | `shcookieclicker.admin.reload` |
+| `/shcookieclicker list` | — | Liste des clickers (clic : téléportation). | `shcookieclicker.admin.list` |
+| `/shcookieclicker set clicker <n>` | — | Puis clic droit sur un bloc. | `shcookieclicker.admin.set` |
+| `/shcookieclicker remove clicker <n>` | — | Retire le clicker. | `shcookieclicker.admin.remove` |
+| `/shcookieclicker modify <joueur> <add\|set\|remove> <COOKIES\|PER_CLICK\|CLICKER_CLICKS> <n>` | — | Modifie la progression d'un joueur. | `shcookieclicker.admin.modify` |
+| `/shcookieclicker reset <joueur>` | — | Remet à zéro la progression d'un joueur. | `shcookieclicker.admin.reset` |
+| `/shcookieclicker moving <secondes\|off>` | — | Cookie mobile pendant ce nombre de secondes ; `off` : arrêt. | `shcookieclicker.admin.moving` |
+| `/shcookieclicker theme [nom\|aucun [nom]]` | — | Le cookie prend la tête d'un thème de fête (`themes` de config.yml), ou retrouve la sienne ; sans rien : le thème en cours. | `shcookieclicker.admin.theme` |
 
 `/shcookieclicker stats [joueur]` marche aussi. Toutes les sous-commandes marchent depuis la console, sauf `set`.
 
@@ -178,6 +177,7 @@ Aucune requête à Mojang.
 | `shcookieclicker.admin.modify` | /shcookieclicker modify | `op` |
 | `shcookieclicker.admin.reset` | /shcookieclicker reset | `op` |
 | `shcookieclicker.admin.moving` | /shcookieclicker moving (cookie mobile) | `op` |
+| `shcookieclicker.admin.theme` | /shcookieclicker theme (cookie de fête) | `op` |
 
 ## Configuration
 

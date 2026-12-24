@@ -7,7 +7,6 @@ import java.nio.file.StandardCopyOption;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -51,18 +50,13 @@ public final class Saver {
         periodic = executor.scheduleWithFixedDelay(this::flushQuietly, period, period, TimeUnit.SECONDS);
     }
 
-    /** Écrit tout ce qui attend, tout de suite ; le futur se termine une fois la transaction validée. */
-    public CompletableFuture<Void> flushNow() {
-        CompletableFuture<Void> done = new CompletableFuture<>();
+    /** Écrit tout ce qui attend, sans attendre la prochaine sauvegarde. */
+    public void flushNow() {
         try {
-            executor.execute(() -> {
-                flushQuietly();
-                done.complete(null);
-            });
-        } catch (RuntimeException rejected) {
-            done.complete(null);
+            executor.execute(this::flushQuietly);
+        } catch (RejectedExecutionException stopping) {
+            // l'arrêt écrit lui-même ce qui attend
         }
-        return done;
     }
 
     /** Écrit un petit fichier du plugin sur le fil des sauvegardes, d'un coup : jamais un fichier à moitié écrit. */
@@ -80,11 +74,6 @@ public final class Saver {
         } catch (RejectedExecutionException stopping) {
             logger.warning(file.getFileName() + " non écrit : le plugin s'arrête.");
         }
-    }
-
-    /** Nombre de profils qui attendent d'être écrits. */
-    public int pendingCount() {
-        return pending.size();
     }
 
     private void flushQuietly() {

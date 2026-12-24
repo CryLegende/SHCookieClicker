@@ -12,7 +12,7 @@ import java.util.Locale;
 /**
  * %cookieclicker_cookies%, %cookieclicker_perclick%, %cookieclicker_clickerclicks%, %cookieclicker_place%.
  * Les noms ne tiennent pas compte de la casse (%cookieclicker_perClick% marche). Nombres au format 1,234,567 :
- * SHTops, QuestCreator (%shraw_...%) et les scripts de PlaceholderAPI le relisent. Lus en mémoire, depuis
+ * SHTops, SHQuetes (%shraw_...%) et les scripts de PlaceholderAPI le relisent. Lus en mémoire, depuis
  * n'importe quel fil.
  */
 public final class CookiePlaceholders extends PlaceholderExpansion {
