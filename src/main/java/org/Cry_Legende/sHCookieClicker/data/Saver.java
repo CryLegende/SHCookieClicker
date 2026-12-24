@@ -112,7 +112,7 @@ public final class Saver {
         try {
             database.save(rows);
             return rows.size();
-        } catch (SQLException exception) {
+        } catch (SQLException | RuntimeException exception) {
             logger.log(Level.SEVERE, "Écriture de " + rows.size() + " progression(s) impossible, nouvel essai à la prochaine sauvegarde", exception);
             for (int index = 0; index < profiles.size(); index++) {
                 profiles.get(index).failed(rows.get(index).purchases() != null);
