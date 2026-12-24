@@ -25,12 +25,14 @@
 #    /shcookieclicker reset <joueur>       Remet à zéro la progression d'un joueur.
 #    /shcookieclicker moving <secondes|off>  Cookie mobile pendant ce nombre de secondes (tournois),
 #                                          off : arrêt. Il ne survit pas à un rechargement du plugin.
+#    /shcookieclicker theme [nom|aucun [nom]]  Le cookie prend la tête d'un thème de fête (section themes), ou
+#                                          retrouve la sienne. « aucun <nom> » : seulement si ce thème est en cours.
 #
 #  Permissions :
 #    shcookieclicker.use             /cookies (tout le monde)
 #    shcookieclicker.premium         Boutique VipElite (op)
 #    shcookieclicker.admin           Toutes les sous-commandes de /shcookieclicker (op)
-#    shcookieclicker.admin.<sous-commande>  reload, list, set, remove, modify, reset, moving (op)
+#    shcookieclicker.admin.<sous-commande>  reload, list, set, remove, modify, reset, moving, theme (op)
 #
 #  Placeholders (nombres au format 1,234,567) :
 #    %cookieclicker_cookies%        cookies du joueur
@@ -144,6 +146,23 @@ apparence:
     # Au sommet du bond : taille en plus (0.2 = 20 %) et hauteur en plus, en blocs.
     gonflement: 0.2
     bond: 0.12
+
+# Les thèmes des fêtes, un bloc par thème, au nom de votre choix (minuscules, chiffres et tirets) : la tête montrée à la place
+# de tete-par-defaut, cookies bonus compris. Un joueur qui a choisi un design garde le sien. /shcookieclicker theme <nom> en
+# allume un, /shcookieclicker theme aucun l'éteint. Il reste allumé après un redémarrage.
+themes:
+  noel:
+    tete: http://textures.minecraft.net/texture/6cbbb0aa643c54f16cd36849ae733384431b2722a863c0ff1b43471aaed03097
+  hiver:
+    tete: http://textures.minecraft.net/texture/79ccc21c824ce46a7dfeb21a9576c0155a4c2b5bf92faf8acbc7de41d0affa2f
+  paques:
+    tete: http://textures.minecraft.net/texture/2d6bb899df4fa5f5ced5a7431a43a9548e42612640751ab75d6f4ac3577db7f2
+  printemps:
+    tete: http://textures.minecraft.net/texture/535c7d1088459c947794e92d578eeb20deeafa460d390e21239e8cdd0ed51758
+  ete:
+    tete: http://textures.minecraft.net/texture/ec443d4d4972429b5b38fd7a791e1893bd98882e6482cab1d817e313bd62723d
+  halloween:
+    tete: http://textures.minecraft.net/texture/34e4a77bb4efeff465bfd8a8dce60db0a3652646db6c2c29730b5ac77206c97b
 
 # Cookie mobile (/shcookieclicker moving), pour les tournois : la zone de clic rétrécit et l'objet de chaque joueur
 # change de place après quelques clics qui comptent. Un autoclic, qui clique toujours au même endroit, ne touche plus

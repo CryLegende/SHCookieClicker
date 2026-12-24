@@ -4,6 +4,7 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import org.Cry_Legende.sHCookieClicker.SHCookieClicker;
 import org.Cry_Legende.sHCookieClicker.config.Messages;
+import org.Cry_Legende.sHCookieClicker.config.Themes;
 import org.Cry_Legende.sHCookieClicker.data.Profile;
 import org.Cry_Legende.sHCookieClicker.game.Clickers;
 import org.Cry_Legende.sHCookieClicker.menu.Menu;
@@ -34,7 +35,7 @@ import java.util.logging.Level;
  * monde s'exécute au tick suivant, sur le fil principal.
  */
 public final class AdminCommand implements TabExecutor {
-    private static final List<String> SUBCOMMANDS = List.of("reload", "list", "set", "remove", "modify", "reset", "moving");
+    private static final List<String> SUBCOMMANDS = List.of("reload", "list", "set", "remove", "modify", "reset", "moving", "theme");
     private static final List<String> OPERATIONS = List.of("add", "set", "remove");
     private static final List<String> FIELDS = List.of("COOKIES", "PER_CLICK", "CLICKER_CLICKS");
 
@@ -88,6 +89,7 @@ public final class AdminCommand implements TabExecutor {
             case "modify" -> modify(sender, args);
             case "reset" -> reset(sender, args);
             case "moving" -> moving(sender, args);
+            case "theme" -> theme(sender, args);
             default -> {
             }
         }
@@ -302,6 +304,39 @@ public final class AdminCommand implements TabExecutor {
         messages.send(sender, "cookie-mobile.active", "secondes", String.valueOf(seconds));
     }
 
+    // ---- thème de fête
+
+    /**
+     * Sans rien : le thème en cours et ceux qui existent. Un nom : le cookie prend sa tête. « aucun » : il retrouve la
+     * sienne ; suivi d'un nom, seulement si c'est ce thème-là qui est en cours, pour qu'une fête qui se ferme n'éteigne
+     * pas celle qui vient d'ouvrir.
+     */
+    private void theme(CommandSender sender, String[] args) {
+        Messages messages = plugin.messages();
+        String current = plugin.theme();
+        String all = String.join(", ", plugin.settings().themes.keySet());
+        if (args.length < 2) {
+            messages.send(sender, all.isEmpty() ? "theme.vide" : current.isEmpty() ? "theme.liste" : "theme.etat", "theme", current, "themes", all);
+            return;
+        }
+        String wanted = args[1].toLowerCase(Locale.ROOT);
+        if (wanted.equals(Themes.NONE)) {
+            if (args.length >= 3 && !args[2].equalsIgnoreCase(current)) {
+                messages.send(sender, "theme.autre", "theme", args[2]);
+                return;
+            }
+            plugin.theme("");
+            messages.send(sender, "theme.aucun");
+            return;
+        }
+        if (!plugin.settings().themes.containsKey(wanted)) {
+            messages.send(sender, all.isEmpty() ? "theme.vide" : "theme.inconnu", "theme", args[1], "themes", all);
+            return;
+        }
+        plugin.theme(wanted);
+        messages.send(sender, "theme.actif", "theme", wanted);
+    }
+
     // ---- complétion
 
     @Override
@@ -325,6 +360,13 @@ public final class AdminCommand implements TabExecutor {
             };
             case "reset" -> args.length == 2 ? playerNames(plugin, args[1]) : List.of();
             case "moving" -> args.length == 2 ? filter(List.of("off"), args[1]) : List.of();
+            case "theme" -> {
+                List<String> themes = new ArrayList<>(plugin.settings().themes.keySet());
+                if (args.length == 2) {
+                    themes.add(Themes.NONE);
+                }
+                yield args.length == 2 || args.length == 3 && args[1].equalsIgnoreCase(Themes.NONE) ? filter(themes, args[args.length - 1]) : List.of();
+            }
             default -> List.of();
         };
     }

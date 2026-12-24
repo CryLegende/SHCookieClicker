@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * Réglages de l'objet qui flotte au-dessus du clicker (section « apparence » de config.yml).
  *
- * @param texture        tête affichée quand le joueur n'a choisi aucun design
+ * @param texture        tête affichée quand le joueur n'a choisi aucun design (celle du thème en cours, s'il y en a un)
  * @param radius         distance d'affichage, en blocs
  * @param height         hauteur du centre de l'objet au-dessus du centre du bloc du clicker, en blocs
  * @param headSize       taille d'une tête (1 : la taille d'une tête portée par un mannequin)
@@ -53,6 +53,11 @@ public record Appearance(String texture, int radius, double height, float headSi
 
     private static double clamp(double value, double min, double max) {
         return Math.max(min, Math.min(max, value));
+    }
+
+    /** La même apparence avec une autre tête (thème de fête). */
+    public Appearance withTexture(String head) {
+        return new Appearance(head, radius, height, headSize, blockSize, hitWidth, hitHeight, revolutionTicks, bob, bobTicks, stepTicks, popGrow, popJump);
     }
 
     // Secondes lues dans le fichier, au moins un tick

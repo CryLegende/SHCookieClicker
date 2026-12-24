@@ -9,7 +9,7 @@
 # ============================================================================
 
 commande:
-  inconnue: '&7&l« &f&lSH &8&l» &fCommande inconnue, essayer autre chose.'
+  inconnue: '&7&l« &f&lSH &8&l» &fCommande inconnue, essayez autre chose.'
   # {commandes} = sous-commandes permises à l'expéditeur.
   utilisation: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shcookieclicker <{commandes}>'
   # {syntaxe} = forme attendue de la sous-commande (formes ci-dessous).
@@ -20,6 +20,7 @@ commande:
     modify: 'modify <joueur> <add|set|remove> <COOKIES|PER_CLICK|CLICKER_CLICKS> <nombre>'
     reset: 'reset <joueur>'
     moving: 'moving <secondes|off>'
+    theme: 'theme [nom|aucun]'
   reservee-joueur: '&7&l« &c&lSH &8&l» &7Cette commande est &créservée aux joueurs&7.'
   joueur-inconnu: '&7&l« &c&lSH &8&l» &7Ce joueur n''a &cjamais joué &7au Cookie Clicker.'
   pas-un-nombre: '&7&l« &c&lSH &8&l» &c{valeur} &7n''est pas un nombre.'
@@ -56,6 +57,16 @@ cookie-mobile:
   active: '&7&l« &a&lSH &8&l» &7Cookie mobile &aactivé &7pour &a{secondes} s&7.'
   arrete: '&7&l« &a&lSH &8&l» &7Cookie mobile &aarrêté&7.'
   inactif: '&7&l« &e&lSH &8&l» &7Le cookie mobile &en''est pas en cours&7.'
+
+# /shcookieclicker theme. {theme} = le thème, {themes} = ceux de config.yml.
+theme:
+  actif: '&7&l« &a&lSH &8&l» &7Le cookie porte le thème &a{theme}&7.'
+  aucun: '&7&l« &a&lSH &8&l» &7Le cookie a sa &atête ordinaire&7.'
+  autre: '&7&l« &e&lSH &8&l» &7Le thème &e{theme} &7n''est pas en cours, rien n''a changé.'
+  etat: '&7&l« &e&lSH &8&l» &7Thème en cours &e{theme}&7, à choisir parmi &e{themes}&7.'
+  liste: '&7&l« &e&lSH &8&l» &7Aucun thème en cours, à choisir parmi &e{themes}&7.'
+  vide: '&7&l« &e&lSH &8&l» &7Il n''y a &eaucun thème &7dans config.yml.'
+  inconnu: '&7&l« &c&lSH &8&l» &7Le thème &c{theme} &7n''existe pas, à choisir parmi &c{themes}&7.'
 
 # Barre d'action. {cookies} = cookies du joueur, {gain} = cookies du cookie ramassé.
 barre:

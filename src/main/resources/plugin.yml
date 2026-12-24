@@ -39,6 +39,7 @@ permissions:
       shcookieclicker.admin.modify: true
       shcookieclicker.admin.reset: true
       shcookieclicker.admin.moving: true
+      shcookieclicker.admin.theme: true
   shcookieclicker.admin.reload:
     description: /shcookieclicker reload
     default: op
@@ -59,4 +60,7 @@ permissions:
     default: op
   shcookieclicker.admin.moving:
     description: /shcookieclicker moving (cookie mobile)
+    default: op
+  shcookieclicker.admin.theme:
+    description: /shcookieclicker theme (cookie de fête)
     default: op

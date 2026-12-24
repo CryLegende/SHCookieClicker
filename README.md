@@ -159,6 +159,8 @@ Aucune requête à Mojang.
 | `/shcookieclicker modify <joueur> <add\|set\|remove> <COOKIES\|PER_CLICK\|CLICKER_CLICKS> <n>` | `/cookieclicker` | Modifie la progression d'un joueur. | `shcookieclicker.admin.modify` |
 | `/shcookieclicker reset <joueur>` | `/cookieclicker` | Remet à zéro la progression d'un joueur. | `shcookieclicker.admin.reset` |
 | `/shcookieclicker moving <secondes\|off>` | `/cookieclicker` | Cookie mobile pendant ce nombre de secondes ; `off` : arrêt. | `shcookieclicker.admin.moving` |
+| `shcookieclicker.admin.theme` | /shcookieclicker theme (cookie de fête) | `op` |
+| `/shcookieclicker theme [nom\|aucun [nom]]` | `/cookieclicker` | Le cookie prend la tête d'un thème de fête (`themes` de config.yml), ou retrouve la sienne ; sans rien : le thème en cours. | `shcookieclicker.admin.theme` |
 
 `/shcookieclicker stats [joueur]` marche aussi. Toutes les sous-commandes marchent depuis la console, sauf `set`.
 

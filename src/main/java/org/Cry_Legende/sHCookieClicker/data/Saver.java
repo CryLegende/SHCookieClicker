@@ -1,11 +1,16 @@
 package org.Cry_Legende.sHCookieClicker.data;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -58,6 +63,23 @@ public final class Saver {
             done.complete(null);
         }
         return done;
+    }
+
+    /** Écrit un petit fichier du plugin sur le fil des sauvegardes, d'un coup : jamais un fichier à moitié écrit. */
+    public void write(Path file, String text) {
+        try {
+            executor.execute(() -> {
+                try {
+                    Path part = file.resolveSibling(file.getFileName() + ".tmp");
+                    Files.writeString(part, text);
+                    Files.move(part, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                } catch (IOException exception) {
+                    logger.log(Level.SEVERE, "Écriture de " + file.getFileName() + " impossible", exception);
+                }
+            });
+        } catch (RejectedExecutionException stopping) {
+            logger.warning(file.getFileName() + " non écrit : le plugin s'arrête.");
+        }
     }
 
     /** Nombre de profils qui attendent d'être écrits. */

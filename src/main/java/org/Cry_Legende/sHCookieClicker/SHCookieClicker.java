@@ -2,6 +2,7 @@ package org.Cry_Legende.sHCookieClicker;
 
 import org.Cry_Legende.sHCookieClicker.command.AdminCommand;
 import org.Cry_Legende.sHCookieClicker.command.StatsCommand;
+import org.Cry_Legende.sHCookieClicker.config.Appearance;
 import org.Cry_Legende.sHCookieClicker.config.ConfigFiles;
 import org.Cry_Legende.sHCookieClicker.config.MenuLayout;
 import org.Cry_Legende.sHCookieClicker.config.Messages;
@@ -34,6 +35,7 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
@@ -45,6 +47,9 @@ public final class SHCookieClicker extends JavaPlugin {
     private volatile Messages messages;
     private volatile MenuLayout menus;
     private volatile Clickers clickers;
+    /** Le thème de fête en cours, vide sans thème, et l'apparence du clicker qui en découle. */
+    private volatile String theme = "";
+    private volatile Appearance appearance;
 
     private Database database;
     private ProfileStore profiles;
@@ -156,9 +161,9 @@ public final class SHCookieClicker extends JavaPlugin {
         MenuLayout newMenus = null;
         Clickers newClickers = null;
         try {
-            // Boutiques et designs : les articles du jar ne sont que des exemples, jamais recopiés
+            // Boutiques, designs et thèmes : ceux du jar ne sont que des exemples, jamais recopiés
             ConfigFiles.Loaded config = ConfigFiles.load(this, "config.yml",
-                    "boutique.ameliorations", "boutique.vipelite", "designs.blocs", "designs.effets");
+                    "boutique.ameliorations", "boutique.vipelite", "designs.blocs", "designs.effets", "themes");
             newSettings = Settings.parse(config.file(), config.jar());
         } catch (IOException | InvalidConfigurationException exception) {
             errors.add("config.yml\n" + exception.getMessage());
@@ -207,7 +212,44 @@ public final class SHCookieClicker extends JavaPlugin {
         messages = newMessages;
         menus = newMenus;
         clickers = newClickers;
+        if (boot) {
+            theme = readTheme();
+        }
+        if (!theme.isEmpty() && !settings.themes.containsKey(theme)) {
+            getLogger().warning("Le thème « " + theme + " » n'existe plus dans config.yml : le cookie garde sa tête ordinaire.");
+        }
+        appearance = settings.appearance(theme);
         return errors;
+    }
+
+    // ---- thème de fête
+
+    /** Le thème en cours, gardé dans theme.yml d'un démarrage à l'autre ; vide : aucun. */
+    private String readTheme() {
+        File file = new File(getDataFolder(), "theme.yml");
+        return file.isFile() ? YamlConfiguration.loadConfiguration(file).getString("theme", "").trim() : "";
+    }
+
+    public String theme() {
+        return theme;
+    }
+
+    /** Allume un thème de config.yml, ou l'éteint (nom vide). Les joueurs voient le cookie changer tout de suite. */
+    public void theme(String name) {
+        if (name.equals(theme)) {
+            return;
+        }
+        theme = name;
+        appearance = settings.appearance(name);
+        display.reload();
+        Path file = getDataFolder().toPath().resolve("theme.yml");
+        String text = "# Écrit par SHCookieClicker. Le thème se change avec /shcookieclicker theme.\ntheme: '" + name + "'\n";
+        saver.write(file, text);
+    }
+
+    /** L'apparence du clicker, tête du thème en cours comprise. */
+    public Appearance appearance() {
+        return appearance;
     }
 
     /** Base SQLite ou MySQL. Faux si aucune n'est joignable. */

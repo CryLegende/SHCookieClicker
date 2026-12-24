@@ -249,7 +249,7 @@ public final class ClickerDisplay {
     /** Places possibles autour de chaque clicker, d'après les blocs du monde. */
     private Map<Clickers.Spot, List<Places.Offset>> places() {
         MovingCookie settings = plugin.settings().movingCookie;
-        Appearance look = plugin.settings().appearance;
+        Appearance look = plugin.appearance();
         Map<Clickers.Spot, List<Places.Offset>> places = new HashMap<>();
         for (Clickers.Spot spot : plugin.clickers().all()) {
             World world = Bukkit.getWorld(spot.world());
@@ -355,7 +355,7 @@ public final class ClickerDisplay {
         }
         shown.grow = factor;
         int now = Bukkit.getCurrentTick();
-        Appearance look = plugin.settings().appearance;
+        Appearance look = plugin.appearance();
         ClickerPackets.move(player, shown.entityId,
                 Pose.at(look, shown.look.isBlock(), now + GROW_TICKS, 0, factor).shifted(shown.offset), GROW_TICKS);
         shown.phase = 0;
@@ -375,7 +375,7 @@ public final class ClickerDisplay {
         if (places.isEmpty()) {
             return false;
         }
-        Appearance look = plugin.settings().appearance;
+        Appearance look = plugin.appearance();
         double cx = spot.x() + 0.5;
         double cy = spot.y() + 0.5 + look.height();
         double cz = spot.z() + 0.5;
@@ -416,7 +416,7 @@ public final class ClickerDisplay {
         if (world == null) {
             return List.of();
         }
-        Appearance look = plugin.settings().appearance;
+        Appearance look = plugin.appearance();
         MovingCookie grid = new MovingCookie(1, BONUS_HIT_SIZE, settings.maxDistance(), 0.5, 1.0, 0, 1, 0);
         List<Places.Offset> around = Places.around(grid, spot.x() + 0.5, spot.y() + 0.5 + look.height(), spot.z() + 0.5,
                 (x, y, z) -> !world.getBlockAt(x, y, z).isPassable());
@@ -512,7 +512,7 @@ public final class ClickerDisplay {
         Player player = view.player;
         Location eye = player.getEyeLocation();
         org.bukkit.util.Vector dir = eye.getDirection();
-        Appearance look = plugin.settings().appearance;
+        Appearance look = plugin.appearance();
         boolean small = moving != null;
         double width = small ? plugin.settings().movingCookie.hitSize() : look.hitWidth();
         double height = small ? plugin.settings().movingCookie.hitSize() : look.hitHeight();
@@ -634,7 +634,7 @@ public final class ClickerDisplay {
         }
         view.bonus = null;
         ClickerPackets.destroy(view.player, bonus.entityId, bonus.hitboxId);
-        Appearance look = plugin.settings().appearance;
+        Appearance look = plugin.appearance();
         World world = Bukkit.getWorld(bonus.spot.world());
         if (world == null) {
             return;
@@ -652,7 +652,7 @@ public final class ClickerDisplay {
             stopMoving();
             current = null;
         }
-        Appearance look = plugin.settings().appearance;
+        Appearance look = plugin.appearance();
         int now = Bukkit.getCurrentTick();
         playClicks();
         if (now % SWEEP_TICKS == 0) {
@@ -680,7 +680,7 @@ public final class ClickerDisplay {
         if (!player.isOnline()) {
             return;
         }
-        Appearance look = plugin.settings().appearance;
+        Appearance look = plugin.appearance();
         Session session = plugin.sessions().get(player);
         Clickers clickers = plugin.clickers();
         View view = views.get(player.getUniqueId());

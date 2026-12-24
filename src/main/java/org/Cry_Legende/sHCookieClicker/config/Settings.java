@@ -48,7 +48,10 @@ public final class Settings {
     /** Hauteur du texte au-dessus du bloc du clicker, en blocs. */
     public final double clickerHologramHeight;
     public final boolean gainHolograms;
-    public final Appearance appearance;
+    /** Apparence de config.yml, sans thème : le jeu passe par SHCookieClicker#appearance(). */
+    final Appearance appearance;
+    /** Têtes des thèmes de fête, par nom de thème. */
+    public final Map<String, String> themes;
     public final MovingCookie movingCookie;
     public final EventSettings events;
     public final String thousandsSeparator;
@@ -65,6 +68,12 @@ public final class Settings {
 
     /** Avertissements du chargement (son inconnu, matériau inconnu...). */
     public final List<String> warnings;
+
+    /** L'apparence du clicker avec ce thème ; celle de config.yml si le nom est vide ou inconnu. */
+    public Appearance appearance(String theme) {
+        String head = themes.get(theme);
+        return head == null ? appearance : appearance.withTexture(head);
+    }
 
     private Settings(YamlConfiguration file, YamlConfiguration jar) {
         List<String> warn = new ArrayList<>();
@@ -102,6 +111,7 @@ public final class Settings {
         clickerHologramHeight = file.getDouble("hologrammes.clicker-hauteur", 1.6);
         gainHolograms = file.getBoolean("hologrammes.gains", true);
         appearance = Appearance.parse(file.getConfigurationSection("apparence"), warn);
+        themes = Themes.parse(file.getConfigurationSection("themes"), warn);
         movingCookie = MovingCookie.parse(file.getConfigurationSection("cookie-mobile"));
         events = EventSettings.parse(file.getConfigurationSection("evenements"), warn);
         thousandsSeparator = file.getString("affichage.separateur-milliers", " ");
