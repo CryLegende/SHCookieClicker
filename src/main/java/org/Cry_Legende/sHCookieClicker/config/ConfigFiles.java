@@ -43,11 +43,8 @@ public final class ConfigFiles {
         try {
             config = FichierConfig.charger(plugin, name, contenus);
         } catch (InvalidConfigurationException exception) {
-            // Le message du rechargement nomme déjà le fichier à part
-            String message = exception.getMessage();
-            String prefix = name + " : ";
-            throw new InvalidConfigurationException(message != null && message.startsWith(prefix) ? message.substring(prefix.length()) : message,
-                    exception.getCause());
+            // Le message du rechargement nomme déjà le fichier à part : la cause dit la même chose sans lui
+            throw exception.getCause() instanceof InvalidConfigurationException unnamed ? unnamed : exception;
         }
         return new Loaded(config, jar(plugin, name));
     }
