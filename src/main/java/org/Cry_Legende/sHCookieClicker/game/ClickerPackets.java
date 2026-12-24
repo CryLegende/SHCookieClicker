@@ -14,6 +14,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEn
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import io.github.retrooper.packetevents.util.SpigotReflectionUtil;
+import org.Cry_Legende.socle.Numeros;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -32,21 +33,21 @@ import java.util.UUID;
 final class ClickerPackets {
 
     // Métadonnées (26.3) : drapeaux de l'entité, puis celles d'un display, d'un item display et d'un block display
-    private static final int FLAGS = 0;
+    private static final int FLAGS = Numeros.DRAPEAUX;
     private static final byte FLAG_GLOWING = 0x40;
-    private static final int GLOW_COLOR = 22;
-    private static final int INTERPOLATION_DELAY = 8;
-    private static final int TRANSFORMATION_DURATION = 9;
-    private static final int TRANSLATION = 11;
-    private static final int SCALE = 12;
-    private static final int LEFT_ROTATION = 13;
+    private static final int GLOW_COLOR = Numeros.COULEUR_CONTOUR;
+    private static final int INTERPOLATION_DELAY = Numeros.DELAI_FONDU;
+    private static final int TRANSFORMATION_DURATION = Numeros.DUREE_FONDU;
+    private static final int TRANSLATION = Numeros.DECALAGE;
+    private static final int SCALE = Numeros.ECHELLE;
+    private static final int LEFT_ROTATION = Numeros.ROTATION_GAUCHE;
     // Interaction (depuis 1.19.4) : largeur, hauteur, réponse au clic
-    private static final int WIDTH = 8;
-    private static final int HEIGHT = 9;
-    private static final int RESPONSIVE = 10;
-    private static final int ITEM = 23;
-    private static final int ITEM_CONTEXT = 24;
-    private static final int BLOCK_STATE = 23;
+    private static final int WIDTH = Numeros.ZONE_LARGEUR;
+    private static final int HEIGHT = Numeros.ZONE_HAUTEUR;
+    private static final int RESPONSIVE = Numeros.ZONE_REPOND;
+    private static final int ITEM = Numeros.OBJET;
+    private static final int ITEM_CONTEXT = Numeros.CONTEXTE_OBJET;
+    private static final int BLOCK_STATE = Numeros.BLOC;
 
     /** Contexte d'affichage « fixed » : la tête est centrée sur l'origine de l'entité. */
     private static final byte CONTEXT_FIXED = 8;

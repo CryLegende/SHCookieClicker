@@ -20,6 +20,7 @@ import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.util.TriState;
+import org.Cry_Legende.socle.Numeros;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.potion.PotionEffectType;
@@ -47,7 +48,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 final class GhostView {
     /** Métadonnées (26.3) : drapeaux de toute entité. */
-    private static final int FLAGS = 0;
+    private static final int FLAGS = Numeros.DRAPEAUX;
     private static final byte INVISIBLE = 0x20;
     /** Paquet d'équipe sans réglages (ajout ou retrait de joueurs, suppression). */
     private static final WrapperPlayServerTeams.ScoreBoardTeamInfo NO_INFO = null;
