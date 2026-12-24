@@ -13,6 +13,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -75,6 +77,8 @@ public final class ClickerDisplay {
     private static final double BONUS_REACH = 3.3;
     /** Clic qui traverse un joueur transparent : portée du regard jusqu'à la zone de clic (portée du jeu, 3, et une marge). */
     private static final double THROUGH_REACH = 3.6;
+    /** Marge du jeu sur la portée d'un clic d'entité : le joueur a pu avancer depuis ce que le serveur sait de lui. */
+    private static final double REACH_MARGIN = 3.0;
 
     private final SHCookieClicker plugin;
     private final Map<UUID, View> views = new ConcurrentHashMap<>();
@@ -513,9 +517,8 @@ public final class ClickerDisplay {
         Location eye = player.getEyeLocation();
         org.bukkit.util.Vector dir = eye.getDirection();
         Appearance look = plugin.appearance();
-        boolean small = moving != null;
-        double width = small ? plugin.settings().movingCookie.hitSize() : look.hitWidth();
-        double height = small ? plugin.settings().movingCookie.hitSize() : look.hitHeight();
+        double width = hitWidth();
+        double height = hitHeight();
         Clickers.Spot best = null;
         double bestDistance = THROUGH_REACH;
         for (Map.Entry<Clickers.Spot, Shown> entry : view.shown.entrySet()) {
@@ -535,6 +538,30 @@ public final class ClickerDisplay {
             }
         }
         return best;
+    }
+
+    /**
+     * La zone de clic centrée là est à portée du joueur : la règle du jeu pour une vraie entité, de ses yeux à la boîte. Elle se
+     * montre jusqu'à {@code apparence.rayon} blocs : un client modifié cliquerait sinon de n'importe où, sans venir au clicker.
+     */
+    private boolean inReach(Player player, Clickers.Spot spot, Places.Offset offset, double width, double height) {
+        if (!spot.world().equals(player.getWorld().getName())) {
+            return false;
+        }
+        AttributeInstance reach = player.getAttribute(Attribute.ENTITY_INTERACTION_RANGE);
+        Location eye = player.getEyeLocation();
+        double dx = eye.getX() - (spot.x() + 0.5 + offset.x());
+        double dy = eye.getY() - (spot.y() + 0.5 + plugin.appearance().height() + offset.y());
+        double dz = eye.getZ() - (spot.z() + 0.5 + offset.z());
+        return boxDistance(dx, dy, dz, width, height) <= (reach == null ? 3.0 : reach.getValue()) + REACH_MARGIN;
+    }
+
+    /** Distance d'un point, donné depuis le centre de la boîte, à cette boîte ; 0 à l'intérieur. */
+    static double boxDistance(double dx, double dy, double dz, double width, double height) {
+        double x = Math.max(0, Math.abs(dx) - width / 2);
+        double y = Math.max(0, Math.abs(dy) - height / 2);
+        double z = Math.max(0, Math.abs(dz) - width / 2);
+        return Math.sqrt(x * x + y * y + z * z);
     }
 
     /** Distance le long du rayon jusqu'à la boîte, -1 s'il la manque (méthode des tranches). */
@@ -615,6 +642,9 @@ public final class ClickerDisplay {
                         // Zone remplacée depuis : le clic visait l'ancienne place du cookie mobile
                         continue;
                     }
+                    if (!inReach(player, spot, shown.offset, hitWidth(), hitHeight())) {
+                        continue;
+                    }
                 }
                 if (click.left) {
                     plugin.clicks().leftClick(player, spot);
@@ -629,7 +659,8 @@ public final class ClickerDisplay {
 
     private void catchBonus(View view, int hitboxId) {
         Bonus bonus = view.bonus;
-        if (bonus == null || bonus.hitboxId != hitboxId) {
+        if (bonus == null || bonus.hitboxId != hitboxId
+                || !inReach(view.player, bonus.spot, bonus.offset, BONUS_HIT_SIZE, BONUS_HIT_SIZE)) {
             return;
         }
         view.bonus = null;
@@ -740,7 +771,7 @@ public final class ClickerDisplay {
                 int[] ids = idsOf(player.getUniqueId(), spot);
                 // Renvoyées sous les mêmes numéros : une copie restée chez le client est remplacée
                 ClickerPackets.destroy(player, ids[0], ids[1]);
-                spawnHitbox(player, spot, ids[1], offset, look, current != null);
+                spawnHitbox(player, spot, ids[1], offset, look);
                 Shown fresh = new Shown(ids[0], ids[1], wanted);
                 fresh.offset = offset;
                 spawnObject(player, spot, ids[0], wanted, look, fresh, now);
@@ -760,10 +791,20 @@ public final class ClickerDisplay {
                 Pose.at(look, wanted.isBlock(), now, 0, shown.grow).shifted(shown.offset));
     }
 
-    /** Zone de clic centrée sur l'objet : la taille du cookie mobile s'il est en cours, sinon celle de l'apparence. */
-    private void spawnHitbox(Player player, Clickers.Spot spot, int id, Places.Offset offset, Appearance look, boolean small) {
-        float width = small ? plugin.settings().movingCookie.hitSize() : look.hitWidth();
-        float height = small ? plugin.settings().movingCookie.hitSize() : look.hitHeight();
+    // Taille de la zone de clic : celle du cookie mobile s'il est en cours, sinon celle de l'apparence
+
+    private float hitWidth() {
+        return moving != null ? plugin.settings().movingCookie.hitSize() : plugin.appearance().hitWidth();
+    }
+
+    private float hitHeight() {
+        return moving != null ? plugin.settings().movingCookie.hitSize() : plugin.appearance().hitHeight();
+    }
+
+    /** Zone de clic centrée sur l'objet. */
+    private void spawnHitbox(Player player, Clickers.Spot spot, int id, Places.Offset offset, Appearance look) {
+        float width = hitWidth();
+        float height = hitHeight();
         double centerY = spot.y() + 0.5 + look.height() + offset.y();
         ClickerPackets.spawnHitbox(player, id, spot.x() + 0.5 + offset.x(), centerY - height / 2.0, spot.z() + 0.5 + offset.z(),
                 width, height);
@@ -807,7 +848,7 @@ public final class ClickerDisplay {
         shown.offset = Places.next(current.at(spot), shown.offset, settings.minDistance(), ThreadLocalRandom.current());
         int old = shown.hitboxId;
         int fresh = ClickerPackets.newEntityId();
-        spawnHitbox(player, spot, fresh, shown.offset, look, true);
+        spawnHitbox(player, spot, fresh, shown.offset, look);
         if (shown.oldHitboxId != Integer.MIN_VALUE) {
             ClickerPackets.destroy(player, shown.oldHitboxId);
         }

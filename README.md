@@ -30,7 +30,7 @@ Utilisé sur : **Opale**.
 - Des **évènements** pour que quelque chose arrive souvent : série, cookie bonus, frénésie, cookie géant, fournée
   commune (voir plus bas).
 - **Anti-autoclic** : au-delà de 12 clics par seconde, les clics ne rapportent plus rien jusqu'à ce que le joueur
-  ralentisse. **Anti-AFK** : un joueur qui n'a pas changé de bloc depuis 15 secondes ne gagne plus rien.
+  ralentisse. Un clic ne compte qu'à portée du clicker, comme sur une vraie entité. **Anti-AFK** : un joueur qui n'a pas changé de bloc depuis 15 secondes ne gagne plus rien.
 - Les réglages, les boutiques et les sons sont dans `config.yml` (son en-tête décrit tout), les textes dans
   `messages.yml`, les menus dans `menus.yml`, les clickers dans `locations.yml`.
 
