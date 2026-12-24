@@ -24,7 +24,7 @@
 #    /shcookieclicker modify <joueur> <add|set|remove> <COOKIES|PER_CLICK|CLICKER_CLICKS> <n>
 #    /shcookieclicker reset <joueur>       Remet à zéro la progression d'un joueur.
 #    /shcookieclicker moving <secondes|off>  Cookie mobile pendant ce nombre de secondes (tournois),
-#                                          off : arrêt. Il ne survit pas à un rechargement du plugin.
+#                                          off : arrêt. Il s'arrête aussi avec le serveur.
 #    /shcookieclicker theme [nom|aucun [nom]]  Le cookie prend la tête d'un thème de fête (section themes), ou
 #                                          retrouve la sienne. « aucun <nom> » : seulement si ce thème est en cours.
 #
