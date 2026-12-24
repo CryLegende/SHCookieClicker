@@ -33,6 +33,11 @@ public final class StatsCommand implements TabExecutor {
         return !sender.isPermissionSet(PERMISSION) || sender.hasPermission(PERMISSION);
     }
 
+    /** Un joueur caché ne se trahit ni par la complétion ni par ses statistiques de joueur neuf. */
+    static boolean sees(CommandSender sender, Player player) {
+        return !(sender instanceof Player viewer) || viewer.canSee(player);
+    }
+
     /** Fil principal. {@code name} null : l'expéditeur lui-même. */
     void show(CommandSender sender, String name) {
         if (!allowed(sender)) {
@@ -60,7 +65,7 @@ public final class StatsCommand implements TabExecutor {
             return;
         }
         Player online = Bukkit.getPlayerExact(name);
-        if (online != null) {
+        if (online != null && sees(sender, online)) {
             send(sender, online.getUniqueId(), online.getName(), null);
             return;
         }
@@ -82,6 +87,6 @@ public final class StatsCommand implements TabExecutor {
         if (args.length != 1 || !allowed(sender)) {
             return List.of();
         }
-        return AdminCommand.playerNames(plugin, args[0]);
+        return AdminCommand.playerNames(plugin, sender, args[0]);
     }
 }

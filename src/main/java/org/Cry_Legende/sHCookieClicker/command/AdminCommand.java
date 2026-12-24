@@ -354,12 +354,12 @@ public final class AdminCommand implements TabExecutor {
             case "remove" -> args.length == 2 ? filter(List.of("clicker"), args[1])
                     : args.length == 3 ? filter(plugin.clickers().all().stream().map(spot -> String.valueOf(spot.number())).toList(), args[2]) : List.of();
             case "modify" -> switch (args.length) {
-                case 2 -> playerNames(plugin, args[1]);
+                case 2 -> playerNames(plugin, sender, args[1]);
                 case 3 -> filter(OPERATIONS, args[2]);
                 case 4 -> filter(FIELDS, args[3]);
                 default -> List.of();
             };
-            case "reset" -> args.length == 2 ? playerNames(plugin, args[1]) : List.of();
+            case "reset" -> args.length == 2 ? playerNames(plugin, sender, args[1]) : List.of();
             case "moving" -> args.length == 2 ? filter(List.of("off"), args[1]) : List.of();
             case "theme" -> {
                 List<String> themes = new ArrayList<>(plugin.settings().themes.keySet());
@@ -377,12 +377,12 @@ public final class AdminCommand implements TabExecutor {
         return options.stream().filter(option -> option.toLowerCase(Locale.ROOT).startsWith(lower)).toList();
     }
 
-    /** Joueurs connectés, puis joueurs du Cookie Clicker, qui commencent par ce qui est tapé (au plus 40). */
-    static List<String> playerNames(SHCookieClicker plugin, String typed) {
+    /** Joueurs connectés que l'expéditeur voit, puis joueurs du Cookie Clicker, qui commencent par ce qui est tapé (au plus 40). */
+    static List<String> playerNames(SHCookieClicker plugin, CommandSender sender, String typed) {
         String lower = typed.toLowerCase(Locale.ROOT);
         Set<String> names = new LinkedHashSet<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (player.getName().toLowerCase(Locale.ROOT).startsWith(lower)) {
+            if (player.getName().toLowerCase(Locale.ROOT).startsWith(lower) && StatsCommand.sees(sender, player)) {
                 names.add(player.getName());
             }
         }
