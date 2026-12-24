@@ -16,6 +16,7 @@ import org.bukkit.block.Block;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
@@ -184,7 +185,7 @@ public final class AdminCommand implements TabExecutor {
         }
         try {
             Clickers.write(new File(plugin.getDataFolder(), "locations.yml"), number, null);
-        } catch (IOException exception) {
+        } catch (IOException | InvalidConfigurationException exception) {
             plugin.getLogger().log(Level.SEVERE, "Écriture de locations.yml impossible", exception);
             return;
         }

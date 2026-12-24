@@ -13,6 +13,7 @@ import org.Cry_Legende.sHCookieClicker.util.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.entity.Player;
 
 import java.io.File;
@@ -204,7 +205,7 @@ public final class ClickService {
         plugin.sync(() -> {
             try {
                 Clickers.write(new File(plugin.getDataFolder(), "locations.yml"), number, block);
-            } catch (IOException exception) {
+            } catch (IOException | InvalidConfigurationException exception) {
                 plugin.getLogger().log(Level.SEVERE, "Écriture de locations.yml impossible", exception);
                 return;
             }

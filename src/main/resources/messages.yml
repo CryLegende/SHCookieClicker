@@ -44,6 +44,7 @@ clickers:
   ajoute: '&7&l« &a&lSH &8&l» &7Clicker &a{numero} &7posé.'
   retire: '&7&l« &a&lSH &8&l» &7Clicker &a{numero} &7retiré.'
   inconnu: '&7&l« &c&lSH &8&l» &7Le clicker &c{numero} &7n''existe pas.'
+  ecriture-impossible: '&7&l« &c&lSH &8&l» &clocations.yml &7ne peut pas être modifié, rien n''a changé (voir la console).'
 
 administration:
   # {valeur} = type demandé.

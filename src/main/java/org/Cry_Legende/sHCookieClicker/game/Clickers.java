@@ -5,10 +5,13 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -131,9 +134,15 @@ public final class Clickers {
         return false;
     }
 
-    /** Ajoute ou retire un clicker dans locations.yml (le reste du fichier n'est pas touché). */
-    public static void write(File file, int number, Block block) throws IOException {
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
+    /**
+     * Ajoute ou retire ({@code block} null) un clicker dans locations.yml, sans toucher aux autres. Un fichier illisible n'est
+     * pas réécrit : les clickers qu'il contient seraient perdus.
+     */
+    public static void write(File file, int number, Block block) throws IOException, InvalidConfigurationException {
+        YamlConfiguration config = new YamlConfiguration();
+        if (file.isFile()) {
+            config.load(file);
+        }
         String path = SECTION + ".Clicker-" + number;
         if (block == null) {
             config.set(path, null);
@@ -146,6 +155,9 @@ public final class Clickers {
             config.set(path + ".yaw", 0.0);
             config.set(path + ".pitch", 0.0);
         }
-        config.save(file);
+        // Écrit à côté puis déplacé : un arrêt brutal ne laisse jamais un fichier tronqué
+        File part = new File(file.getParentFile(), file.getName() + ".tmp");
+        config.save(part);
+        Files.move(part.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }
 }
