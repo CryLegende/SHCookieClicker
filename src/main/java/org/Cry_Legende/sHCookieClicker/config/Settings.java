@@ -1,6 +1,6 @@
 package org.Cry_Legende.sHCookieClicker.config;
 
-import org.Cry_Legende.sHCookieClicker.NomsJeu;
+import org.Cry_Legende.socle.NomsJeu;
 import org.Cry_Legende.sHCookieClicker.data.ShopKind;
 import org.Cry_Legende.sHCookieClicker.game.Animation;
 import net.kyori.adventure.title.Title;

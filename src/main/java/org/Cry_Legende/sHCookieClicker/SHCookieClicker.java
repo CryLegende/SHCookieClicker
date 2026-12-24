@@ -25,6 +25,7 @@ import org.Cry_Legende.sHCookieClicker.hook.CookiePlaceholders;
 import org.Cry_Legende.sHCookieClicker.menu.Menu;
 import org.Cry_Legende.sHCookieClicker.menu.MenuListener;
 import org.Cry_Legende.sHCookieClicker.util.Numbers;
+import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -68,6 +69,7 @@ public final class SHCookieClicker extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        Socle.demarrer(this);
         mainThread = Thread.currentThread();
         getDataFolder().mkdirs();
         List<String> errors = loadConfiguration(true);

@@ -2,7 +2,7 @@ package org.Cry_Legende.sHCookieClicker.config;
 
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.Cry_Legende.sHCookieClicker.FichierConfig;
+import org.Cry_Legende.socle.FichierConfig;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
