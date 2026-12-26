@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHCookieClicker.game;
 
+import org.Cry_Legende.socle.Courbes;
 import org.Cry_Legende.sHCookieClicker.SHCookieClicker;
 import org.Cry_Legende.sHCookieClicker.util.Text;
 import org.bukkit.Bukkit;
@@ -22,6 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class Holograms {
     private static final long CHECK_TICKS = 100;
     private static final int GAIN_TICKS = 20;
+    private static final double GAIN_RISE = 1.5;
 
     private final SHCookieClicker plugin;
     private final Map<Clickers.Spot, TextDisplay> clickerTexts = new HashMap<>();
@@ -101,11 +103,16 @@ public final class Holograms {
         });
         player.showEntity(plugin, display);
         gains.add(display);
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (display.isValid()) {
-                display.teleport(display.getLocation().add(0, 1.5, 0));
-            }
-        }, 2);
+        // il jaillit puis freine, au lieu de monter d'un trait et de s'arrêter net
+        Location from = display.getLocation();
+        for (Courbes.Etape step : Courbes.trajet(GAIN_TICKS, Courbes.Allure.FREINE)) {
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (display.isValid()) {
+                    display.setTeleportDuration(step.duree());
+                    display.teleport(from.clone().add(0, step.entre(0, GAIN_RISE), 0));
+                }
+            }, 2 + step.depart());
+        }
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             gains.remove(display);
             display.remove();
