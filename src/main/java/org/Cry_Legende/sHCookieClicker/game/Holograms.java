@@ -11,6 +11,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -93,19 +94,21 @@ public final class Holograms {
         if (text.isEmpty()) {
             return;
         }
+        List<Courbes.Etape> steps = Courbes.trajet(GAIN_TICKS, Courbes.Allure.FREINE);
         TextDisplay display = at.getWorld().spawn(at.clone().add(0, 0.4, 0), TextDisplay.class, created -> {
             created.setPersistent(false);
             created.setVisibleByDefault(false);
             created.setBillboard(Display.Billboard.CENTER);
             created.setSeeThrough(true);
-            created.setTeleportDuration(GAIN_TICKS);
+            // le jeu envoie le déplacement avant la durée : la première étape a besoin de la sienne dès l'apparition
+            created.setTeleportDuration(steps.getFirst().duree());
             created.text(Text.of(text));
         });
         player.showEntity(plugin, display);
         gains.add(display);
         // il jaillit puis freine, au lieu de monter d'un trait et de s'arrêter net
         Location from = display.getLocation();
-        for (Courbes.Etape step : Courbes.trajet(GAIN_TICKS, Courbes.Allure.FREINE)) {
+        for (Courbes.Etape step : steps) {
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 if (display.isValid()) {
                     display.setTeleportDuration(step.duree());
