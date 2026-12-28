@@ -11,6 +11,8 @@ import org.bukkit.entity.Player;
 import java.util.Iterator;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Barre d'action du clicker. Un clic la met à jour au plus toutes les 100 ms ; le dernier clic d'une rafale
@@ -20,6 +22,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class Feedback {
     private static final long BAR_MILLIS = 100;
     private static final long DENY_MILLIS = 250;
+    /** L'icône au début d'une barre ({icone:item/cookie}, dessinée par SHChatControl) : le reflet du cookie doré la couperait en deux. */
+    private static final Pattern ICON = Pattern.compile("\\{icone:[^}]*} ?");
 
     private final SHCookieClicker plugin;
     private final Set<Session> pending = ConcurrentHashMap.newKeySet();
@@ -132,6 +136,9 @@ public final class Feedback {
         String text = Text.plain(profile == null ? messages.raw("barre.clic", "cookies", "0") : clickBar(session, profile));
         String base = messages.raw("cookie-dore.couleur");
         String shine = messages.raw("cookie-dore.reflet");
+        Matcher found = ICON.matcher(text);
+        String icon = found.lookingAt() ? found.group() : "";
+        text = text.substring(icon.length());
         int length = text.length();
         if (length == 0) {
             return "";
@@ -139,7 +146,7 @@ public final class Feedback {
         int start = session.goldenFrame % length;
         session.goldenFrame = (start + 1) % length;
         int end = Math.min(length, start + 3);
-        return base + text.substring(0, start) + shine + text.substring(start, end) + base + text.substring(end);
+        return icon + base + text.substring(0, start) + shine + text.substring(start, end) + base + text.substring(end);
     }
 
     /** Barre de la frénésie : les cookies et les secondes qui restent. */
